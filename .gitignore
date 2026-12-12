@@ -1,0 +1,31 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+
+# local flasher toolchain + build cache
+.tools/
+.build/
+
+# Arduino build artifacts
+firmware/**/build/
+firmware/**/*.bin
+firmware/**/*.elf
+
+# scene recycle bin (logical deletes)
+firmware/**/.scene-trash/
+
+# scene metadata overrides (built-in scene edit / hide state)
+firmware/**/.scene-state.json
+firmware/**/.scene-categories.json
+
+# app recycle bin (logical deletes)
+apps/.deleted.json
+
+# remote element library clones
+remote_element/
+remote_scene/
+
+dist/
+
+docs/*.mp4

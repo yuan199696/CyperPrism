@@ -1,0 +1,162 @@
+{
+  "ok": true,
+  "id": "immersive-28",
+  "createdAt": "2026-12-11T23:33:25.887Z",
+  "printer": {
+    "name": "Bambu Lab X1 / P1 / A1 系列",
+    "buildVolume": {
+      "x": 256,
+      "y": 256,
+      "z": 256
+    },
+    "note": "A1 mini 打印床为 180 × 180 mm，请确认单件尺寸后再打印。"
+  },
+  "colors": {
+    "base": "#141f27",
+    "screenFrame": "#38bdf8",
+    "prismHolder": "#fb7185",
+    "lid": "#253540"
+  },
+  "library": true,
+  "libraryVersion": "1",
+  "dir": "library/immersive-28",
+  "params": {
+    "boardId": "esp32-s3-devkit",
+    "board": {
+      "w": 63,
+      "d": 26,
+      "h": 8
+    },
+    "screenId": "2-8-tft",
+    "screen": {
+      "w": 60,
+      "h": 47,
+      "t": 3
+    },
+    "prism": 30,
+    "wall": 2.4,
+    "clearance": 0.4,
+    "colors": {
+      "base": "#141f27",
+      "screenFrame": "#38bdf8",
+      "prismHolder": "#fb7185",
+      "lid": "#253540"
+    },
+    "outer": {
+      "w": 75.8,
+      "d": 56.8,
+      "h": 18,
+      "innerW": 71,
+      "innerD": 52
+    }
+  },
+  "files": [
+    {
+      "file": "CyberPrism-kit.3mf",
+      "label": "多色整机（4 个对象 + 颜色）",
+      "triangles": 440,
+      "bounds": {
+        "size": [
+          75.8,
+          56.8,
+          42
+        ]
+      },
+      "isBundle": true,
+      "url": "/enclosures/library/immersive-28/CyberPrism-kit.3mf"
+    },
+    {
+      "file": "01-base.stl",
+      "label": "底座（含屏幕 45° 支撑）",
+      "triangles": 160,
+      "bounds": {
+        "min": [
+          -37.9,
+          -28.4,
+          0
+        ],
+        "max": [
+          37.9,
+          28.4,
+          34
+        ],
+        "size": [
+          75.8,
+          56.8,
+          34
+        ]
+      },
+      "url": "/enclosures/library/immersive-28/01-base.stl"
+    },
+    {
+      "file": "02-screen-frame.stl",
+      "label": "屏幕压框",
+      "triangles": 72,
+      "bounds": {
+        "min": [
+          -36,
+          -27.5,
+          0
+        ],
+        "max": [
+          36,
+          27.5,
+          3.2
+        ],
+        "size": [
+          72,
+          55,
+          3.2
+        ]
+      },
+      "url": "/enclosures/library/immersive-28/02-screen-frame.stl"
+    },
+    {
+      "file": "03-prism-holder.stl",
+      "label": "棱镜支架",
+      "triangles": 76,
+      "bounds": {
+        "min": [
+          -22,
+          -22,
+          0
+        ],
+        "max": [
+          22,
+          22,
+          42
+        ],
+        "size": [
+          44,
+          44,
+          42
+        ]
+      },
+      "url": "/enclosures/library/immersive-28/03-prism-holder.stl"
+    },
+    {
+      "file": "04-lid.stl",
+      "label": "底部盖板（散热槽）",
+      "triangles": 132,
+      "bounds": {
+        "min": [
+          -37.9,
+          -28.4,
+          0
+        ],
+        "max": [
+          37.9,
+          28.4,
+          2.2
+        ],
+        "size": [
+          75.8,
+          56.8,
+          2.2
+        ]
+      },
+      "url": "/enclosures/library/immersive-28/04-lid.stl"
+    }
+  ],
+  "readme": "/enclosures/library/immersive-28/README.md"
+}

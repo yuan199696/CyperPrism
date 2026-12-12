@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 720" role="img" aria-labelledby="wireTitle wireDesc">
+  <title id="wireTitle">CyberPrism 接线图：NodeMCU ESP8266 与 1.54 寸 ST7796 屏幕</title>
+  <desc id="wireDesc">NodeMCU 的 3V3、GND、D5、D7、D2、D3、D8 分别连接 ST7796 的 VCC、GND、SCL、SDA、RES、DC、CS，背光 BLK 接 3V3。</desc>
+
+  <rect width="1100" height="720" fill="#f7f7fa"/>
+  <rect x="0" y="0" width="1100" height="8" fill="url(#topGradient)"/>
+  <defs>
+    <linearGradient id="topGradient" x1="0" y1="0" x2="1100" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#10e0ea"/><stop offset="0.5" stop-color="#9b7bff"/><stop offset="1" stop-color="#ff2d95"/>
+    </linearGradient>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#0b1a24" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <g font-family="'JetBrains Mono','Cascadia Code',Consolas,'PingFang SC','Microsoft YaHei',monospace">
+    <text x="56" y="62" font-size="22" font-weight="700" fill="#1d1d1f" letter-spacing="-0.02em">CYBER PRISM · 接线图</text>
+    <text x="56" y="88" font-size="11.5" fill="#6e6e73" letter-spacing="0.08em">NODEMCU ESP-12F → 1.54″ IPS ST7796 · 4-WIRE SPI</text>
+
+    <!-- ================= NodeMCU ================= -->
+    <g filter="url(#softShadow)">
+      <rect x="66" y="128" width="276" height="438" rx="20" fill="#ffffff" stroke="#d1d1d6" stroke-width="1.5"/>
+    </g>
+    <rect x="152" y="116" width="104" height="30" rx="8" fill="#e5e5ea" stroke="#c7c7cc"/>
+    <text x="204" y="136" font-size="11" fill="#6e6e73" text-anchor="middle">USB</text>
+    <text x="90" y="178" font-size="15" font-weight="700" fill="#1d1d1f">NodeMCU 1.0</text>
+    <text x="90" y="197" font-size="10.5" fill="#8e8e93">ESP-12F · 3.3V LOGIC</text>
+
+    <!-- board traces / decoration -->
+    <g stroke="#f2f2f7" stroke-width="1">
+      <path d="M90 216h130M90 428h70M90 446h110M90 464h70" />
+    </g>
+    <rect x="94" y="212" width="182" height="182" rx="12" fill="#f7f7fa" stroke="#e5e5ea" stroke-dasharray="4 4"/>
+    <text x="108" y="234" font-size="9" fill="#aeaeb2" letter-spacing="0.1em">ESP-12F MODULE</text>
+    <path d="M108 248h22l8 8 10-8h20l8 8 10-8h20" stroke="#c7c7cc" stroke-width="1.4" fill="none"/>
+    <text x="108" y="316" font-size="20" font-weight="700" fill="#d1d1d6" letter-spacing="-0.02em">ESP8266</text>
+    <text x="108" y="336" font-size="9" fill="#c7c7cc">2.4GHz Wi-Fi · 80MHz</text>
+    <text x="108" y="362" font-size="9" fill="#c7c7cc">4MB Flash · 3.3V</text>
+    <rect x="90" y="492" width="112" height="46" rx="8" fill="#f7f7fa" stroke="#e5e5ea"/>
+    <text x="102" y="512" font-size="9.5" fill="#aeaeb2">FLASH</text>
+    <text x="102" y="527" font-size="9.5" fill="#aeaeb2">4 MB</text>
+    <rect x="222" y="492" width="96" height="46" rx="8" fill="#f7f7fa" stroke="#e5e5ea"/>
+    <text x="234" y="512" font-size="9.5" fill="#aeaeb2">Wi-Fi</text>
+    <text x="234" y="527" font-size="9.5" fill="#aeaeb2">2.4 GHz</text>
+
+    <!-- right-side pin pads -->
+    <g>
+      <!-- 3V3 -->
+      <rect x="330" y="176" width="16" height="30" rx="3" fill="#e8b84a" stroke="#c99b2e"/>
+      <text x="316" y="196" font-size="11.5" font-weight="700" fill="#1d1d1f" text-anchor="end">3V3</text>
+      <!-- GND -->
+      <rect x="330" y="221" width="16" height="30" rx="3" fill="#e8b84a" stroke="#c99b2e"/>
+      <text x="316" y="241" font-size="11.5" font-weight="700" fill="#1d1d1f" text-anchor="end">GND</text>
+      <!-- D5 -->
+      <rect x="330" y="266" width="16" height="30" rx="3" fill="#e8b84a" stroke="#c99b2e"/>
+      <text x="316" y="286" font-size="11.5" font-weight="700" fill="#1d1d1f" text-anchor="end">D5</text>
+      <text x="316" y="300" font-size="9" fill="#8e8e93" text-anchor="end">GPIO14</text>
+      <!-- D7 -->
+      <rect x="330" y="311" width="16" height="30" rx="3" fill="#e8b84a" stroke="#c99b2e"/>
+      <text x="316" y="331" font-size="11.5" font-weight="700" fill="#1d1d1f" text-anchor="end">D7</text>
+      <text x="316" y="345" font-size="9" fill="#8e8e93" text-anchor="end">GPIO13</text>
+      <!-- D2 -->
+      <rect x="330" y="356" width="16" height="30" rx="3" fill="#e8b84a" stroke="#c99b2e"/>
+      <text x="316" y="376" font-size="11.5" font-weight="700" fill="#1d1d1f" text-anchor="end">D2</text>
+      <text x="316" y="390" font-size="9" fill="#8e8e93" text-anchor="end">GPIO4</text>
+      <!-- D3 -->
+      <rect x="330" y="401" width="16" height="30" rx="3" fill="#e8b84a" stroke="#c99b2e"/>
+      <text x="316" y="421" font-size="11.5" font-weight="700" fill="#1d1d1f" text-anchor="end">D3</text>
+      <text x="316" y="435" font-size="9" fill="#8e8e93" text-anchor="end">GPIO0</text>
+      <!-- D8 -->
+      <rect x="330" y="446" width="16" height="30" rx="3" fill="#e8b84a" stroke="#c99b2e"/>
+      <text x="316" y="466" font-size="11.5" font-weight="700" fill="#1d1d1f" text-anchor="end">D8</text>
+      <text x="316" y="480" font-size="9" fill="#8e8e93" text-anchor="end">GPIO15</text>
+    </g>
+
+    <!-- ================= wires ================= -->
+    <g fill="none" stroke-linecap="round">
+      <path d="M346 191 C 480 191, 560 191, 700 191" stroke="#e5484d" stroke-width="3.4"/>
+      <path d="M346 236 C 480 236, 560 236, 700 236" stroke="#3a3a3c" stroke-width="3.4"/>
+      <path d="M346 281 C 480 281, 560 281, 700 281" stroke="#007aff" stroke-width="3.4"/>
+      <path d="M346 326 C 480 326, 560 326, 700 326" stroke="#7c5cff" stroke-width="3.4"/>
+      <path d="M346 371 C 480 371, 560 371, 700 371" stroke="#f5a623" stroke-width="3.4"/>
+      <path d="M346 416 C 480 416, 560 416, 700 416" stroke="#2f9e57" stroke-width="3.4"/>
+      <path d="M346 461 C 480 461, 560 461, 700 461" stroke="#ff7a1a" stroke-width="3.4"/>
+    </g>
+    <g fill="#ffffff" stroke-width="2.5">
+      <circle cx="346" cy="191" r="4" stroke="#e5484d"/>
+      <circle cx="346" cy="236" r="4" stroke="#3a3a3c"/>
+      <circle cx="346" cy="281" r="4" stroke="#007aff"/>
+      <circle cx="346" cy="326" r="4" stroke="#7c5cff"/>
+      <circle cx="346" cy="371" r="4" stroke="#f5a623"/>
+      <circle cx="346" cy="416" r="4" stroke="#2f9e57"/>
+      <circle cx="346" cy="461" r="4" stroke="#ff7a1a"/>
+      <circle cx="700" cy="191" r="4" stroke="#e5484d"/>
+      <circle cx="700" cy="236" r="4" stroke="#3a3a3c"/>
+      <circle cx="700" cy="281" r="4" stroke="#007aff"/>
+      <circle cx="700" cy="326" r="4" stroke="#7c5cff"/>
+      <circle cx="700" cy="371" r="4" stroke="#f5a623"/>
+      <circle cx="700" cy="416" r="4" stroke="#2f9e57"/>
+      <circle cx="700" cy="461" r="4" stroke="#ff7a1a"/>
+    </g>
+
+    <!-- ================= display ================= -->
+    <g filter="url(#softShadow)">
+      <rect x="700" y="128" width="322" height="438" rx="20" fill="#ffffff" stroke="#d1d1d6" stroke-width="1.5"/>
+    </g>
+    <text x="720" y="160" font-size="12" font-weight="700" fill="#1d1d1f">1.54″ IPS · ST7796</text>
+    <text x="1002" y="160" font-size="9.5" fill="#8e8e93" text-anchor="end">320 × 320</text>
+    <rect x="798" y="172" width="206" height="220" rx="10" fill="#04070c" stroke="#2a2a2e"/>
+    <g opacity="0.9">
+      <rect x="812" y="190" width="178" height="184" rx="4" fill="none" stroke="#0d3a44" stroke-dasharray="3 5"/>
+      <text x="901" y="274" font-size="20" font-weight="700" fill="#10e0ea" text-anchor="middle" letter-spacing="0.06em">320 × 320</text>
+      <text x="901" y="296" font-size="8" fill="#4fffc4" text-anchor="middle" letter-spacing="0.16em">HOLOGRAM READY</text>
+      <path d="M822 338h158" stroke="url(#topGradient)" stroke-width="2" opacity="0.7"/>
+    </g>
+    <text x="798" y="412" font-size="9" fill="#8e8e93">8-PIN SPI · 3.3V LOGIC</text>
+
+    <!-- module pin pads + labels -->
+    <g>
+      <rect x="694" y="176" width="16" height="30" rx="3" fill="#e8b84a" stroke="#c99b2e"/>
+      <text x="720" y="196" font-size="10.5" font-weight="700" fill="#1d1d1f">VCC</text>
+      <rect x="694" y="221" width="16" height="30" rx="3" fill="#e8b84a" stroke="#c99b2e"/>
+      <text x="720" y="241" font-size="10.5" font-weight="700" fill="#1d1d1f">GND</text>
+      <rect x="694" y="266" width="16" height="30" rx="3" fill="#e8b84a" stroke="#c99b2e"/>
+      <text x="720" y="286" font-size="10.5" font-weight="700" fill="#1d1d1f">SCL / SCK</text>
+      <rect x="694" y="311" width="16" height="30" rx="3" fill="#e8b84a" stroke="#c99b2e"/>
+      <text x="720" y="331" font-size="10.5" font-weight="700" fill="#1d1d1f">SDA / MOSI</text>
+      <rect x="694" y="356" width="16" height="30" rx="3" fill="#e8b84a" stroke="#c99b2e"/>
+      <text x="720" y="376" font-size="10.5" font-weight="700" fill="#1d1d1f">RES / RST</text>
+      <rect x="694" y="401" width="16" height="30" rx="3" fill="#e8b84a" stroke="#c99b2e"/>
+      <text x="720" y="421" font-size="10.5" font-weight="700" fill="#1d1d1f">DC / RS</text>
+      <rect x="694" y="446" width="16" height="30" rx="3" fill="#e8b84a" stroke="#c99b2e"/>
+      <text x="720" y="466" font-size="10.5" font-weight="700" fill="#1d1d1f">CS</text>
+      <rect x="694" y="491" width="16" height="30" rx="3" fill="#e8b84a" stroke="#c99b2e"/>
+      <text x="720" y="511" font-size="10.5" font-weight="700" fill="#1d1d1f">BLK / LED</text>
+      <text x="812" y="511" font-size="10" font-weight="700" fill="#e5484d">← 接 3V3</text>
+    </g>
+
+    <!-- warning chips -->
+    <g font-size="9">
+      <rect x="798" y="424" width="206" height="22" rx="11" fill="#e8f2ff" stroke="#cfe5ff"/>
+      <text x="901" y="439" fill="#0066cc" text-anchor="middle">3.3V 信号，勿接 5V</text>
+      <rect x="798" y="452" width="206" height="22" rx="11" fill="#ffecea" stroke="#ffd3cf"/>
+      <text x="901" y="467" fill="#d92d20" text-anchor="middle">背光约 100 mA</text>
+    </g>
+
+    <!-- ================= bottom legend ================= -->
+    <g transform="translate(66 604)">
+      <rect width="956" height="92" rx="14" fill="#ffffff" stroke="#e5e5ea"/>
+      <text x="20" y="25" font-size="10" font-weight="700" fill="#6e6e73" letter-spacing="0.12em">QUICK NOTES</text>
+      <g font-size="10.5" fill="#48484a">
+        <text x="20" y="47">① 所有 GND 必须共地。屏幕 VCC 优先接 3V3；若模块自带稳压芯片，也可接 VIN(5V)。</text>
+        <text x="20" y="65">② 杜邦线尽量短；花屏时把固件里的 SPI_FREQUENCY 从 27MHz 降到 20MHz。</text>
+        <text x="20" y="83">③ D8/GPIO15 启动时必须为低；若板子无法启动，把 CS 改到 D0 并修改 TFT_CS。</text>
+        <text x="570" y="47" fill="#8e8e93">④ BLK 直接接 3V3 时背光常亮，亮度由固件软件调光。</text>
+        <text x="570" y="65" fill="#8e8e93">⑤ 若模块只有 7 针、没有 BLK，则背光已内部常亮。</text>
+      </g>
+    </g>
+  </g>
+</svg>

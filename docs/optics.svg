@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 660" role="img" aria-labelledby="opticsTitle opticsDesc">
+  <title id="opticsTitle">CyberPrism 光路原理：屏幕光线经 45 度分光棱镜反射形成悬空虚像</title>
+  <desc id="opticsDesc">屏幕放在 30mm 分光棱镜底面，向上发出的光在 45 度分光膜上约一半反射到侧面观察者眼中，形成位于棱镜内部的虚像，另一半透射光被黑色吸光材料吸收。</desc>
+
+  <rect width="1000" height="660" fill="#f7f7fa"/>
+  <rect width="1000" height="8" fill="url(#spectrum)"/>
+  <defs>
+    <linearGradient id="spectrum" x1="0" y1="0" x2="1000" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#10e0ea"/><stop offset="0.5" stop-color="#9b7bff"/><stop offset="1" stop-color="#ff2d95"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="300" y1="150" x2="640" y2="490" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#d8f7fb" stop-opacity="0.75"/>
+      <stop offset="0.55" stop-color="#b8e9f5" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#9b7bff" stop-opacity="0.2"/>
+    </linearGradient>
+    <linearGradient id="screenFace" x1="300" y1="500" x2="640" y2="500" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0a3b46"/><stop offset="0.5" stop-color="#10e0ea"/><stop offset="1" stop-color="#0a3b46"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#0b1a24" flood-opacity="0.1"/>
+    </filter>
+  </defs>
+
+  <g font-family="'JetBrains Mono','Cascadia Code',Consolas,'PingFang SC','Microsoft YaHei',monospace">
+    <text x="52" y="58" font-size="22" font-weight="700" fill="#1d1d1f" letter-spacing="-0.02em">CYBER PRISM · 光路原理</text>
+    <text x="52" y="84" font-size="11.5" fill="#6e6e73" letter-spacing="0.08em">45° BEAM SPLITTER · FLOATING VIRTUAL IMAGE</text>
+
+    <!-- table / base -->
+    <line x1="270" y1="556" x2="700" y2="556" stroke="#d1d1d6" stroke-width="2"/>
+    <text x="700" y="572" font-size="9.5" fill="#aeaeb2" text-anchor="end">黑色亚光底座（可选）</text>
+
+    <!-- cube -->
+    <g filter="url(#softShadow)">
+      <rect x="300" y="150" width="340" height="340" rx="8" fill="url(#glass)" stroke="#7fc9d6" stroke-width="2"/>
+    </g>
+    <g stroke="#a8dfe8" stroke-width="1" opacity="0.8">
+      <path d="M320 170h300v300H320z" fill="none" stroke-dasharray="4 6"/>
+    </g>
+    <text x="290" y="120" font-size="11" font-weight="700" fill="#2b6f7a" text-anchor="end">30 × 30 × 30 mm 分光棱镜</text>
+    <line x1="294" y1="126" x2="326" y2="156" stroke="#7fc9d6" stroke-width="1.2" stroke-dasharray="3 3"/>
+
+    <!-- diagonal beam splitter -->
+    <line x1="300" y1="490" x2="640" y2="150" stroke="#0066cc" stroke-width="5" opacity="0.9"/>
+    <line x1="300" y1="490" x2="640" y2="150" stroke="#10e0ea" stroke-width="2" opacity="0.9"/>
+    <g transform="rotate(-45 470 320)">
+      <text x="470" y="350" font-size="9.5" fill="#0066cc" text-anchor="middle" letter-spacing="0.08em" stroke="#f7f7fa" stroke-width="3" stroke-linejoin="round" paint-order="stroke">45° 分光膜 · 50% 反射 / 50% 透射</text>
+    </g>
+
+    <!-- display -->
+    <g filter="url(#softShadow)">
+      <rect x="286" y="498" width="368" height="30" rx="7" fill="#161618" stroke="#3a3a3c"/>
+    </g>
+    <rect x="300" y="500" width="340" height="8" rx="4" fill="url(#screenFace)" filter="url(#glow)"/>
+    <text x="470" y="546" font-size="10.5" font-weight="700" fill="#1d1d1f" text-anchor="middle">1.54″ IPS · ST7796 · 320 × 320</text>
+
+    <!-- incident rays -->
+    <g stroke="#00c2d4" stroke-width="2" fill="none" opacity="0.9">
+      <line x1="370" y1="500" x2="370" y2="420"/>
+      <line x1="470" y1="500" x2="470" y2="320"/>
+      <line x1="570" y1="500" x2="570" y2="220"/>
+    </g>
+    <g fill="#00c2d4">
+      <path d="M370 420l-4 8h8z"/><path d="M470 320l-4 8h8z"/><path d="M570 220l-4 8h8z"/>
+    </g>
+
+    <!-- reflected rays -->
+    <g stroke="#10b8c8" stroke-width="2.4" fill="none">
+      <line x1="370" y1="420" x2="796" y2="420"/>
+      <line x1="470" y1="320" x2="796" y2="320"/>
+      <line x1="570" y1="220" x2="796" y2="220"/>
+    </g>
+    <g fill="#10b8c8">
+      <path d="M796 420l-9-4v8z"/><path d="M796 320l-9-4v8z"/><path d="M796 220l-9-4v8z"/>
+    </g>
+    <g fill="#10b8c8" opacity="0.75">
+      <circle cx="370" cy="420" r="3"/><circle cx="470" cy="320" r="3"/><circle cx="570" cy="220" r="3"/>
+    </g>
+    <line x1="796" y1="196" x2="796" y2="444" stroke="#aeaeb2" stroke-width="1.3" stroke-dasharray="5 5"/>
+    <text x="796" y="188" font-size="8.5" fill="#8e8e93" text-anchor="middle">观察面</text>
+
+    <!-- transmitted -->
+    <line x1="470" y1="320" x2="470" y2="96" stroke="#9b7bff" stroke-width="2" stroke-dasharray="6 6" opacity="0.8"/>
+    <path d="M470 96l-4 9h8z" fill="#9b7bff"/>
+    <text x="486" y="108" font-size="9.5" fill="#6f56c9">50% 透射光</text>
+
+    <!-- absorber -->
+    <rect x="386" y="64" width="168" height="20" rx="5" fill="#1c1c1e"/>
+    <text x="470" y="78" font-size="8.5" fill="#e5e5ea" text-anchor="middle">黑色吸光材料（贴在出光面）</text>
+
+    <!-- virtual image -->
+    <g filter="url(#glow)">
+      <rect x="338" y="212" width="10" height="200" rx="5" fill="#10e0ea" opacity="0.5"/>
+      <rect x="341" y="232" width="4" height="160" rx="2" fill="#eafcff" opacity="0.9"/>
+    </g>
+    <text x="360" y="208" font-size="9.5" font-weight="700" fill="#0b8e9b">虚像 · 悬浮在棱镜内部</text>
+    <text x="360" y="222" font-size="8.5" fill="#5c9aa3">（屏幕关于 45° 面的镜像）</text>
+
+    <!-- viewer -->
+    <g stroke="#8e8e93" stroke-width="1.6" fill="none">
+      <path d="M814 310c18-22 54-22 72 0-18 22-54 22-72 0z"/>
+      <circle cx="850" cy="320" r="9" fill="#1d1d1f" stroke="none"/>
+      <circle cx="853" cy="317" r="2.4" fill="#ffffff" stroke="none"/>
+    </g>
+    <text x="850" y="356" font-size="10" font-weight="700" fill="#1d1d1f" text-anchor="middle">观看位置</text>
+    <text x="850" y="370" font-size="8.5" fill="#8e8e93" text-anchor="middle">眼睛 / 相机 · 正对棱镜右侧</text>
+
+    <!-- dimension arrows -->
+    <g stroke="#aeaeb2" stroke-width="1.2">
+      <line x1="278" y1="150" x2="278" y2="490"/>
+      <path d="M278 150l-4 9h8zM278 490l-4-9h8z" fill="#aeaeb2" stroke="none"/>
+    </g>
+    <text x="268" y="326" font-size="9.5" fill="#6e6e73" text-anchor="middle" transform="rotate(-90 268 326)">30 mm</text>
+
+    <!-- numbered callouts -->
+    <g font-size="9.5" font-weight="700">
+      <circle cx="620" cy="540" r="10" fill="#0066cc"/>
+      <text x="620" y="544" fill="#ffffff" text-anchor="middle">1</text>
+      <circle cx="664" cy="336" r="10" fill="#0066cc"/>
+      <text x="664" y="340" fill="#ffffff" text-anchor="middle">2</text>
+      <circle cx="892" cy="296" r="10" fill="#0066cc"/>
+      <text x="892" y="300" fill="#ffffff" text-anchor="middle">3</text>
+    </g>
+
+    <!-- note card -->
+    <g transform="translate(720 430)">
+      <rect width="236" height="186" rx="14" fill="#ffffff" stroke="#e5e5ea"/>
+      <text x="16" y="24" font-size="9.5" font-weight="700" fill="#6e6e73" letter-spacing="0.12em">ASSEMBLY NOTES</text>
+      <g font-size="9.5" fill="#48484a">
+        <text x="16" y="47">① 屏幕紧贴棱镜底面，居中放置。</text>
+        <text x="16" y="67">② 黑底 + 高亮内容，悬浮感最强。</text>
+        <text x="16" y="87">③ 环境光越暗，玻璃越“消失”。</text>
+        <text x="16" y="107">④ 反射会左右镜像，固件已处理。</text>
+        <text x="16" y="127">⑤ 27.7mm 有效区 <tspan fill="#d92d20">小于</tspan> 30mm 棱镜，</text>
+        <text x="26" y="143">画面边缘会被玻璃轻微裁切。</text>
+        <text x="16" y="166" fill="#8e8e93">⑥ 用黑色绒布包住棱镜四周更佳。</text>
+      </g>
+    </g>
+
+    <!-- bottom tips -->
+    <g transform="translate(52 596)">
+      <rect width="640" height="44" rx="12" fill="#ffffff" stroke="#e5e5ea"/>
+      <text x="16" y="19" font-size="9.5" fill="#48484a">光线路径：屏幕向上 → 45° 分光膜反射约 50% → 进入眼睛；另一半透射光被顶部黑色材料吸收。</text>
+      <text x="16" y="35" font-size="9.5" fill="#8e8e93">虚像位置是点亮像素关于分光膜平面的镜像，因此看起来像“关在玻璃里”。</text>
+    </g>
+  </g>
+</svg>

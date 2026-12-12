@@ -1,0 +1,1141 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CyberPrism — 为 1.54 吋 ST7796 分光棱镜悬空显示器管理动态应用与全息文字。">
+  <title>CyberPrism — 棱镜应用管理器</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0a0a0b" media="(prefers-color-scheme: dark)">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/workspace.css">
+  <link rel="stylesheet" href="css/composer.css">
+  <link rel="stylesheet" href="css/flash.css">
+  <link rel="stylesheet" href="css/simulator.css">
+  <link rel="stylesheet" href="css/tutorial.css">
+  <link rel="stylesheet" href="css/diy.css">
+  <link rel="stylesheet" href="css/enclosure.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#" aria-label="CyberPrism 首页">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="brandGradient" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#10E0EA"></stop>
+              <stop offset="0.5" stop-color="#9B7BFF"></stop>
+              <stop offset="1" stop-color="#FF2D95"></stop>
+            </linearGradient>
+          </defs>
+          <path d="M12 2.4 21 8.9l-9 12.7L3 8.9 12 2.4Z" stroke="url(#brandGradient)" stroke-width="1.4" stroke-linejoin="round"></path>
+          <path d="M3 8.9h18M12 2.4v19.2" stroke="url(#brandGradient)" stroke-width="1" opacity="0.55"></path>
+        </svg>
+        <span>CYBER PRISM</span>
+      </a>
+
+      <nav class="topnav" aria-label="主导航">
+        <a href="#sceneManager" id="sceneManagerTrigger">场景管理</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="btn btn-sm diy-trigger" id="diyTrigger" type="button" aria-haspopup="dialog" aria-label="DIY 场景">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 20 15.5 8.5"></path>
+            <path d="m13.5 6.5 4 4"></path>
+            <path d="M6 3v3M4.5 4.5h3M18 16v3M16.5 17.5h3"></path>
+          </svg>
+          <span>DIY 场景</span>
+        </button>
+        <button class="btn btn-sm enclosure-trigger" id="enclosureTrigger" type="button" aria-haspopup="dialog" aria-label="外壳方案">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7Z"></path>
+            <path d="M4 8.5 12 13l8-4.5M12 13v7"></path>
+          </svg>
+          <span>外壳方案</span>
+        </button>
+        <button class="btn btn-sm flash-trigger" id="flashTrigger" type="button" aria-haspopup="dialog" aria-label="烧录固件">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13 2 5 13.5h5.5L10 22l8-11.5h-5.5L13 2Z"></path>
+          </svg>
+          <span>烧录固件</span>
+        </button>
+        <button class="btn btn-sm tutorial-trigger" id="tutorialTrigger" type="button" aria-haspopup="dialog" aria-label="新手教程">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 5.6A2.6 2.6 0 0 1 6.6 3H20v15.4H6.6A2.6 2.6 0 0 0 4 21V5.6Z"></path>
+            <path d="M4 18.4A2.6 2.6 0 0 1 6.6 16H20"></path>
+            <path d="M8.4 7.2h7.2M8.4 10.6h4.6"></path>
+          </svg>
+          <span>新手教程</span>
+        </button>
+        <button class="icon-btn" id="themeToggle" type="button" aria-label="切换明暗主题" aria-pressed="false">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.2"></circle>
+            <path d="M12 2.4v2.2M12 19.4v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.4 12h2.2M19.4 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"></path>
+          </svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.4 14.2A8.6 8.6 0 0 1 9.8 3.6a8.6 8.6 0 1 0 10.6 10.6Z"></path>
+          </svg>
+        </button>
+        <div class="device-widget" id="deviceWidget">
+          <button class="device-pill" id="devicePill" type="button" aria-haspopup="dialog" aria-expanded="false" title="连接 / 查看棱镜设备">
+            <span class="dot"></span>
+            <span id="devicePillText">未连接</span>
+            <svg class="device-pill-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+          </button>
+          <div class="device-pop" id="devicePopover" role="dialog" aria-label="棱镜设备连接" hidden>
+        <section class="panel" id="device">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Device</p>
+              <h3>棱镜设备</h3>
+            </div>
+            <span class="status-line" id="deviceStatus">
+              <span class="dot"></span>
+              <span>OFFLINE</span>
+            </span>
+          </div>
+          <div class="panel-body">
+            <div class="connect-row">
+              <div class="field">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                  <path d="M3.5 9.5a13 13 0 0 1 17 0M6.8 13a8.4 8.4 0 0 1 10.4 0M10 16.4a3.8 3.8 0 0 1 4 0"></path>
+                  <circle cx="12" cy="19.4" r="0.9" fill="currentColor" stroke="none"></circle>
+                </svg>
+                <input id="deviceUrl" type="text" spellcheck="false" autocomplete="off" value="http://prism.local" aria-label="设备地址">
+              </div>
+              <button class="btn btn-primary btn-sm" id="connectBtn" type="button">连接</button>
+            </div>
+            <p class="device-hint" id="deviceHint">电脑与开发板需在同一 Wi-Fi。prism.local 解析不稳定时请直接填设备 IP；AP 模式默认地址 <code>http://192.168.4.1</code>。</p>
+
+            <div id="deviceOnline" hidden>
+              <div class="metrics">
+                <div class="metric"><span class="k">Signal</span><span class="v" id="metricRssi">—</span></div>
+                <div class="metric"><span class="k">Free heap</span><span class="v" id="metricHeap">—</span></div>
+                <div class="metric"><span class="k">Render</span><span class="v" id="metricFps">—</span></div>
+                <div class="metric"><span class="k">Uptime</span><span class="v" id="metricUptime">—</span></div>
+              </div>
+              <div class="switch-row perf-switch-row">
+                <span class="switch-copy">
+                  <b>帧性能监视</b>
+                  <span id="perfNote">开启后需选择开发板串口（需最新固件），会占用串口、CPU 与一部分无线带宽；低配置模组可能比较吃力。</span>
+                </span>
+                <label class="switch" aria-label="帧性能监视">
+                  <input id="perfToggle" type="checkbox">
+                  <span class="track" aria-hidden="true"></span>
+                </label>
+              </div>
+              <div class="metrics perf-metrics" id="perfMetrics" hidden>
+                <div class="metric"><span class="k">Frame FPS</span><span class="v" id="perfFps">—</span></div>
+                <div class="metric"><span class="k">Render</span><span class="v" id="perfRender">—</span></div>
+                <div class="metric"><span class="k">Push</span><span class="v" id="perfPush">—</span></div>
+              </div>
+              <div class="storage" id="deviceStorage" hidden>
+                <div class="storage-head">
+                  <span>Device storage</span>
+                  <span class="storage-chip" id="storageChip">—</span>
+                </div>
+                <div class="storage-list" id="storageList"></div>
+              </div>
+              <div class="now-playing">
+                <span class="equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <span class="text">
+                  <b id="nowPlayingName">—</b>
+                  <span id="nowPlayingType">ON PRISM</span>
+                </span>
+              </div>
+              <div class="control" style="margin-top:14px">
+                <div class="control-head">
+                  <label for="quickBrightness">背光亮度</label>
+                  <span class="value" id="quickBrightnessValue">100%</span>
+                </div>
+                <input id="quickBrightness" type="range" min="10" max="100" step="1" value="100">
+              </div>
+            </div>
+          </div>
+        </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="workspace-intro" aria-label="产品说明">
+      <p class="intro-line-strong" data-typewriter="一块屏幕、一枚分光棱镜，把像素折叠进玻璃内部" aria-label="一块屏幕、一枚分光棱镜，把像素折叠进玻璃内部"></p>
+      <p class="intro-line" data-typewriter="挑选应用，调好参数，通过局域网一键推送到桌面上的设备" aria-label="挑选应用，调好参数，通过局域网一键推送到桌面上的设备"></p>
+    </div>
+
+    <section class="workspace" id="library">
+      <aside class="workspace-showcase" id="showcase" aria-label="当前应用放大预览">
+        <div class="showcase-head">
+          <span class="eyebrow">Preview</span>
+          <span class="showcase-name" id="showcaseName">—</span>
+        </div>
+        <div class="prism-stage showcase-stage">
+          <div class="stage-glow"></div>
+          <div class="cube-shell">
+            <div class="cube-face">
+              <canvas id="showcaseCanvas" width="320" height="320" aria-label="当前选中应用的放大预览"></canvas>
+            </div>
+            <div class="cube-glass"></div>
+            <div class="cube-scan"></div>
+          </div>
+          <div class="cube-reflect"></div>
+          <div class="stage-caption"><span class="live-dot"></span><span id="showcaseCaption">—</span></div>
+        </div>
+      </aside>
+
+      <div class="workspace-main">
+        <div class="section-head">
+          <div class="scene-search library-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+            <input id="appSearch" type="search" placeholder="搜索场景 / 标签 / 模组" autocomplete="off" aria-label="搜索场景、标签或模组">
+          </div>
+          <div class="filter-chips-viewport" id="filterChipsViewport">
+            <div class="chips" id="filterChips" role="group" aria-label="应用筛选"></div>
+          </div>
+        </div>
+        <div class="app-pager">
+          <div class="app-pager-viewport" id="appPagerViewport">
+            <div class="app-pager-track" id="appGrid" aria-live="polite"></div>
+          </div>
+          <div class="app-pager-dots" id="appPagerDots" hidden></div>
+        </div>
+      </div>
+
+      <aside class="workspace-side" id="composer">
+
+      <div class="hero-sim" id="heroSim">
+        <div class="sim-inline" aria-label="屏幕与棱镜模拟">
+          <div class="sim-stage" id="simStage">
+            <canvas id="simCanvas" aria-label="屏幕上运行的应用与分光棱镜中的悬空成像"></canvas>
+            <span class="sim-float-tag sim-tag-a">virtual image · floating</span>
+            <span class="sim-float-tag sim-tag-b">beam splitter · 30 mm</span>
+            <div class="sim-live">
+              <span class="live-dot"></span>
+              <span id="simCaption">AQUARIUM · 12 FPS · 320 × 320</span>
+            </div>
+            <span class="sim-hint">拖动旋转 · 滚轮缩放 · 双击复位</span>
+          </div>
+          <footer class="sim-foot">
+            <div class="sim-boards" id="simBoards" aria-label="适配模组"></div>
+            <div class="sim-metrics">
+              <span><b id="simAppName">—</b><i id="simAppType">APP</i></span>
+              <span><b id="simMetricLink">本地模拟</b><i>LINK</i></span>
+              <span><b id="simMetricRssi">—</b><i>SIGNAL</i></span>
+              <span><b id="simMetricHeap">—</b><i>FREE HEAP</i></span>
+              <span id="simPerfFpsMetric" hidden><b id="simPerfFps">—</b><i>FRAME FPS</i></span>
+              <span id="simPerfRenderMetric" hidden><b id="simPerfRender">—</b><i>RENDER</i></span>
+              <span id="simPerfPushMetric" hidden><b id="simPerfPush">—</b><i>PUSH</i></span>
+            </div>
+            <div class="sim-controls">
+              <label class="sim-control" for="simBrightness">
+                <span>屏幕亮度</span>
+                <input id="simBrightness" type="range" min="15" max="100" step="1" value="100">
+                <b id="simBrightnessValue">100%</b>
+              </label>
+              <div class="sim-views" role="group" aria-label="视角预设">
+                <button class="sim-chip" type="button" data-view="front">正视</button>
+                <button class="sim-chip is-active" type="button" data-view="hero">45°</button>
+                <button class="sim-chip" type="button" data-view="top">俯视</button>
+              </div>
+              <button class="sim-chip sim-chip-ghost" id="simBeam" type="button" aria-pressed="true">光路</button>
+              <button class="sim-chip sim-chip-ghost" id="simPower" type="button" aria-pressed="true">电源</button>
+              <button class="btn btn-primary sim-push-btn" id="pushBtn" type="button" title="推送到棱镜设备" aria-label="推送到棱镜设备">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 3 10.5 13.5M21 3l-6.5 18-4-8-8-4L21 3Z"></path>
+                </svg>
+              </button>
+            </div>
+          </footer>
+        </div>
+      </div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell">
+      <div class="footer-inner">
+        <div class="left">
+          <span>CyberPrism 1.0</span>
+        </div>
+        <span>Designed for a small floating image</span>
+      </div>
+      <div class="footer-author"><span>Author</span><b>那个小白猿</b></div>
+    </div>
+  </footer>
+
+  <div class="flash-overlay" id="flashOverlay" hidden>
+    <div class="flash-modal" role="dialog" aria-modal="true" aria-labelledby="flashTitle">
+      <header class="flash-head">
+        <div>
+          <p class="eyebrow">One-click flasher · Local toolchain</p>
+          <h2 id="flashTitle">一键烧录</h2>
+        </div>
+        <button class="icon-btn" id="flashClose" type="button" aria-label="关闭烧录面板">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </header>
+
+      <div class="flash-body">
+        <div class="flash-main">
+          <section class="flash-section">
+            <div class="flash-section-head">
+              <div><span class="flash-step">01</span><h3>工具链</h3></div>
+              <span class="status-line" id="flashToolsBadge">检查中</span>
+            </div>
+            <div class="tool-list">
+              <div class="tool-row" data-tool="cli">
+                <span class="dot"></span>
+                <div class="tool-copy"><b>arduino-cli</b><span>本地编译与上传引擎</span></div>
+                <em>—</em>
+                <div class="tool-actions">
+                  <button class="tool-btn" type="button" data-action="copy" data-tool="cli" title="复制 arduino-cli 下载链接">复制链接</button>
+                  <button class="tool-btn" type="button" data-action="command" data-tool="cli" title="复制 arduino-cli 安装命令">命令安装</button>
+                  <button class="tool-btn" type="button" data-action="install" data-tool="cli" title="单独安装或修复 arduino-cli">安装</button>
+                  <button class="tool-btn" type="button" data-action="local" data-tool="cli" title="选择本地下载的 arduino-cli 压缩包 / 可执行文件">本地安装</button>
+                </div>
+              </div>
+              <div class="tool-row" data-tool="core">
+                <span class="dot"></span>
+                <div class="tool-copy">
+                  <div class="tool-title-line">
+                    <b>ESP32 core</b>
+                    <label class="core-mirror-toggle" id="flashMirrorRow" hidden title="开启后 ESP32 核心与工具链走国内镜像；ESP8266 与 TFT_eSPI 仍走官方源">
+                      <input id="flashMirrorCn" type="checkbox" aria-label="使用 ESP32 国内镜像">
+                      <span class="track" aria-hidden="true"></span>
+                      <span class="core-mirror-label">国内镜像</span>
+                    </label>
+                  </div>
+                  <span class="tool-subtitle">ESP32-S3 模组支持</span>
+                </div>
+                <em>—</em>
+                <div class="tool-actions">
+                  <button class="tool-btn" type="button" data-action="copy" data-tool="core" title="复制 ESP8266 / ESP32 核心下载页">复制链接</button>
+                  <button class="tool-btn" type="button" data-action="command" data-tool="core" title="复制开发板核心安装命令">命令安装</button>
+                  <button class="tool-btn" type="button" data-action="install" data-tool="core" title="单独安装或修复开发板核心">安装</button>
+                  <button class="tool-btn" type="button" data-action="local" data-tool="core" title="选择本地下载的开发板核心压缩包">本地安装</button>
+                </div>
+              </div>
+              <div class="tool-row" data-tool="lib">
+                <span class="dot"></span>
+                <div class="tool-copy"><b>TFT_eSPI</b><span>TFT 显示驱动库</span></div>
+                <em>—</em>
+                <div class="tool-actions">
+                  <button class="tool-btn" type="button" data-action="copy" data-tool="lib" title="复制 TFT_eSPI 库 ZIP 下载链接">复制链接</button>
+                  <button class="tool-btn" type="button" data-action="command" data-tool="lib" title="复制 TFT_eSPI 安装命令">命令安装</button>
+                  <button class="tool-btn" type="button" data-action="install" data-tool="lib" title="单独安装或修复 TFT_eSPI">安装</button>
+                  <button class="tool-btn" type="button" data-action="local" data-tool="lib" title="选择本地下载的 TFT_eSPI 库 ZIP">本地安装</button>
+                </div>
+              </div>
+            </div>
+            <input type="file" id="toolFileCli" hidden accept=".zip,.tar.gz,.tgz,.exe,.bin">
+            <input type="file" id="toolFileCore" hidden accept=".tar.bz2,.tar.gz,.tgz,.zip">
+            <input type="file" id="toolFileLib" hidden accept=".zip">
+            <div class="flash-cache">
+              <div class="flash-cache-head">
+                <span class="flash-step">CACHE</span>
+                <h3>本地工具缓存</h3>
+                <span class="flash-note">优先本地，缺失联网</span>
+              </div>
+              <div class="flash-inline">
+                <input id="flashCacheDir" class="flash-cache-input" type="text" spellcheck="false" autocomplete="off" placeholder="例如 D:\ArduinoZIP（存放工具 zip 的目录）">
+                <button class="btn btn-secondary btn-sm" id="flashCachePick" type="button">选择目录</button>
+                <button class="btn btn-secondary btn-sm" id="flashCacheScan" type="button">扫描</button>
+              </div>
+              <p class="flash-note" id="flashCacheHint">把 arduino-cli、开发板核心、工具链 zip 放在同一目录；安装时优先使用，缺失的再从网络下载。</p>
+            </div>
+            <div class="flash-inline">
+              <button class="btn btn-secondary btn-sm" id="flashInstall" type="button">安装 / 修复全部工具</button>
+              <span class="flash-note">可单独安装；已安装的工具会显示“修复”。本地安装支持官方离线包。</span>
+            </div>
+          </section>
+
+          <section class="flash-section">
+            <div class="flash-section-head">
+              <div><span class="flash-step">02</span><h3>开发板端口</h3></div>
+              <span class="status-line" id="flashPortStatus">USB</span>
+            </div>
+            <div class="flash-inline">
+              <div class="flash-field flash-grow">
+                <input id="flashPort" list="flashPortOptions" placeholder="COM3 或 /dev/ttyUSB0" autocomplete="off" aria-label="开发板串口">
+                <datalist id="flashPortOptions"></datalist>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="flashRefreshPorts" type="button">刷新端口</button>
+            </div>
+            <p class="flash-note" id="flashPortHint">用 USB 连接 NodeMCU；没有端口时请安装 CH340 / CP210x 驱动。</p>
+
+            <div class="driver-card" id="driverCard">
+              <div class="driver-head">
+                <span class="driver-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M7 3v5M17 3v5M5 8h14v4a7 7 0 0 1-14 0V8Z"></path>
+                    <path d="M12 19v2"></path>
+                  </svg>
+                </span>
+                <div class="driver-copy">
+                  <div class="driver-title">
+                    <b>USB 串口驱动</b>
+                    <span class="status-line" id="driverBadge">CHECK</span>
+                  </div>
+                  <p id="driverStatusText">正在检测 CH340 / CP210x 驱动…</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" id="driverDetect" type="button">重新检测</button>
+              </div>
+              <div class="driver-picker">
+                <label class="driver-type-field">
+                  <span>驱动类型</span>
+                  <select id="driverTypeSelect"></select>
+                </label>
+                <div class="driver-actions">
+                  <button class="btn btn-primary btn-sm" id="driverInstallBtn" type="button">安装驱动</button>
+                  <a class="btn btn-secondary btn-sm" id="driverSiteLink" href="#" target="_blank" rel="noopener">驱动官网 ↗</a>
+                </div>
+              </div>
+              <p class="driver-note" id="driverTypeNote">一键安装支持 CH340 / CP210x；其他类型请通过「驱动官网」下载安装。</p>
+              <p class="driver-note">安装时会弹出 Windows 管理员确认（UAC）；安装完成后请拔插一次 USB 再检测。</p>
+            </div>
+          </section>
+
+          <section class="flash-section">
+            <div class="flash-section-head">
+              <div><span class="flash-step">03</span><h3>固件参数</h3></div>
+              <span class="flash-note">编译时写入固件</span>
+            </div>
+            <div class="flash-grid">
+              <label class="flash-field">
+                <span>模组系列</span>
+                <select id="flashModule">
+                  <option value="">正在加载模组系列…</option>
+                </select>
+              </label>
+              <label class="flash-field" id="flashCoreVersionField" hidden>
+                <span>ESP32 核心版本</span>
+                <select id="flashCoreVersion">
+                  <option value="2.0.17" selected>2.0.17（推荐，轻量）</option>
+                  <option value="3.0.7">3.0.7</option>
+                  <option value="3.3.13">3.3.13</option>
+                  <option value="4.0.0">4.0.0（统一核心，约 2.3GB）</option>
+                </select>
+              </label>
+              <label class="flash-field">
+                <span>显示驱动</span>
+                <select id="flashDriver">
+                  <option value="">正在加载驱动…</option>
+                </select>
+              </label>
+              <label class="flash-field">
+                <span>分辨率</span>
+                <select id="flashResolution">
+                  <option value="">正在加载分辨率…</option>
+                </select>
+              </label>
+              <div class="flash-field flash-wifi">
+                <span>Wi-Fi 名称 SSID</span>
+                <div class="flash-wifi-box">
+                  <input id="flashSsid" type="text" maxlength="32" spellcheck="false" autocomplete="off" placeholder="输入，或扫描选择 2.4GHz Wi-Fi" aria-label="Wi-Fi 名称">
+                  <button class="flash-wifi-scan" id="flashWifiScan" type="button" title="扫描附近 Wi-Fi" aria-label="扫描附近 Wi-Fi">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M20 12a8 8 0 1 1-2.34-5.66"></path>
+                      <path d="M20 4v4h-4"></path>
+                    </svg>
+                  </button>
+                  <div class="flash-wifi-pop" id="flashWifiPop" hidden></div>
+                </div>
+              </div>
+              <label class="flash-field">
+                <span>Wi-Fi 密码</span>
+                <input id="flashPass" type="password" maxlength="64" autocomplete="new-password" placeholder="至少 8 位，开放网络留空">
+              </label>
+              <label class="flash-field">
+                <span>安装方向</span>
+                <select id="flashRotation">
+                  <option value="0">0° 正常</option>
+                  <option value="1">90°</option>
+                  <option value="2">180° 上下颠倒</option>
+                  <option value="3">270°</option>
+                </select>
+              </label>
+              <label class="flash-field">
+                <span>纵向偏移 Y（GRAM）</span>
+                <input id="flashYOffset" type="number" min="0" max="480" step="1" value="0">
+              </label>
+              <label class="flash-field">
+                <span>颜色顺序</span>
+                <select id="flashColorOrder">
+                  <option value="bgr">BGR（默认）</option>
+                  <option value="rgb">RGB</option>
+                </select>
+              </label>
+              <label class="flash-field">
+                <span>SPI 频率</span>
+                <select id="flashSpi">
+                  <option value="10000000">10 MHz（长线 / 抖动时）</option>
+                  <option value="20000000">20 MHz（长线更稳）</option>
+                  <option value="27000000" selected>27 MHz（推荐）</option>
+                  <option value="40000000" selected>40 MHz（短线）</option>
+                  <option value="80000000">80 MHz（短线）</option>
+                </select>
+              </label>
+              <label class="flash-field">
+                <span>SPI 模式</span>
+                <select id="flashSpiMode">
+                  <option value="0" selected>模式 0（CPOL=0 / CPHA=0，默认）</option>
+                  <option value="1">模式 1（CPOL=0 / CPHA=1）</option>
+                  <option value="2">模式 2（CPOL=1 / CPHA=0）</option>
+                  <option value="3">模式 3（CPOL=1 / CPHA=1，部分 ST7796）</option>
+                </select>
+              </label>
+              <label class="flash-field flash-range">
+                <span>默认帧率 <b id="flashFpsValue">30 fps</b></span>
+                <input id="flashFps" type="range" min="1" max="30" step="1" value="30">
+              </label>
+              <label class="flash-field flash-range">
+                <span>默认亮度 <b id="flashBrightnessValue">100%</b></span>
+                <input id="flashBrightness" type="range" min="10" max="100" step="1" value="100">
+              </label>
+            </div>
+
+            <div class="flash-switches">
+              <div class="flash-psram-wrap">
+                <label class="flash-switch" id="flashPsramSwitch">
+                  <input id="flashPsram" type="checkbox">
+                  <span class="track" aria-hidden="true"></span>
+                  <span id="flashPsramLabel">PSRAM（S3 帧缓冲加速）</span>
+                </label>
+                <button type="button" class="flash-info" id="flashPsramInfo" aria-label="PSRAM 说明" aria-expanded="false" aria-controls="flashPsramPopover" title="PSRAM 说明">?</button>
+                <div class="flash-popover" id="flashPsramPopover" role="dialog" aria-label="PSRAM 说明" hidden>
+                  <p>1、判断模组是否带 PSRAM：看型号里的 R2 / R8（如 N16R8 = 16MB Flash + 8MB PSRAM，N8R2 = 8MB Flash + 2MB PSRAM），也可以看模组丝印，或看串口启动日志 / 设备状态里的 PSRAM 容量。</p>
+                  <p>2、PSRAM 的作用：用于部分模组（如 ESP32-S3 系列）实现屏幕帧缓冲，开启后只推变化区域，从而使屏幕动画获得更大的帧率，画面更加连贯。</p>
+                  <p>3、ESP32-S3 开启时按 8MB OPI（N16R8 / WROOM-2）编译。</p>
+                </div>
+              </div>
+              <label class="flash-switch">
+                <input id="flashMirror" type="checkbox" checked>
+                <span class="track" aria-hidden="true"></span>
+                <span>棱镜镜像</span>
+              </label>
+              <label class="flash-switch">
+                <input id="flashInversion" type="checkbox">
+                <span class="track" aria-hidden="true"></span>
+                <span>IPS 颜色反相</span>
+              </label>
+            </div>
+
+            <details class="flash-advanced flash-scenes" id="flashScenesBox">
+              <summary><span class="flash-scene-summary">编译场景 <b id="flashSceneSummary">全部</b></span></summary>
+              <div class="flash-scene-toolbar">
+                <input class="flash-scene-search" id="flashSceneSearch" type="search" placeholder="搜索名称 / 标签 / 分类…">
+                <button class="btn btn-ghost btn-sm" id="flashScenesAll" type="button" title="只选择当前搜索匹配的场景">全选匹配</button>
+                <button class="btn btn-ghost btn-sm" id="flashScenesNone" type="button">清空</button>
+              </div>
+              <div class="flash-scene-list" id="flashSceneList"></div>
+              <p class="flash-note" id="flashSceneEmpty" hidden>没有匹配的场景</p>
+              <p class="flash-note">未选中的场景不会编译进固件，默认全部；搜索后可点「全选匹配」只编译匹配项。</p>
+            </details>
+
+            <details class="flash-advanced">
+              <summary>接线方案 / 高级参数</summary>
+              <div class="flash-grid flash-grid-pins">
+                <label class="flash-field">
+                  <span>接线预设</span>
+                  <select id="flashPinPreset">
+                    <option value="board">按模组默认</option>
+                    <option value="custom">自定义</option>
+                  </select>
+                </label>
+                <label class="flash-field">
+                  <span>MOSI / SDA</span>
+                  <input id="flashPinMosi" type="number" min="0" max="16" value="13" disabled>
+                </label>
+                <label class="flash-field">
+                  <span>SCLK / SCL</span>
+                  <input id="flashPinSclk" type="number" min="0" max="16" value="14" disabled>
+                </label>
+                <label class="flash-field">
+                  <span>CS</span>
+                  <input id="flashPinCs" type="number" min="0" max="16" value="15" disabled>
+                </label>
+                <label class="flash-field">
+                  <span>DC / RS</span>
+                  <input id="flashPinDc" type="number" min="0" max="16" value="0" disabled>
+                </label>
+                <label class="flash-field">
+                  <span>RES / RST</span>
+                  <input id="flashPinRst" type="number" min="0" max="16" value="4" disabled>
+                </label>
+              </div>
+              <div class="flash-advanced-actions">
+                <label class="flash-switch flash-no-rst">
+                  <input id="flashNoRst" type="checkbox">
+                  <span class="track" aria-hidden="true"></span>
+                  <span>模块自带硬件复位（不使用 RES / RST）</span>
+                </label>
+                <button class="btn btn-ghost btn-sm" id="flashPreview" type="button">预览生成的 config.h</button>
+              </div>
+            </details>
+
+            <p class="flash-note" id="flashModuleHint" hidden></p>
+          </section>
+
+          <section class="flash-section">
+            <div class="flash-section-head">
+              <div><span class="flash-step">04</span><h3>串口监视</h3></div>
+              <span class="status-line" id="serialStatus">未连接</span>
+            </div>
+            <div class="flash-inline serial-toolbar">
+              <label class="serial-baud">波特率
+                <select id="serialBaud">
+                  <option value="115200" selected>115200</option>
+                  <option value="74880">74880（启动日志）</option>
+                  <option value="9600">9600</option>
+                  <option value="230400">230400</option>
+                  <option value="460800">460800</option>
+                  <option value="921600">921600</option>
+                </select>
+              </label>
+              <button class="btn btn-secondary btn-sm" id="serialConnect" type="button">连接串口</button>
+              <button class="btn btn-ghost btn-sm" id="serialDisconnect" type="button" disabled>断开</button>
+              <button class="btn btn-ghost btn-sm" id="serialClear" type="button">清空</button>
+              <label class="serial-auto"><input type="checkbox" id="serialAutoScroll" checked> 自动滚动</label>
+            </div>
+            <div class="log-box log-box--serial">
+              <pre class="serial-log" id="serialLog" aria-live="polite">尚未连接。点击“连接串口”，在浏览器弹框里选择开发板串口。</pre>
+              <button class="icon-btn log-copy" id="serialCopy" type="button" title="复制串口日志" aria-label="复制串口日志">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg>
+              </button>
+            </div>
+            <p class="flash-note">串口监视由浏览器 Web Serial 提供，仅支持 Chrome / Edge。烧录前会自动断开串口；ESP8266 上电瞬间的 74880 波特率日志在 115200 下会显示为乱码，属正常现象。</p>
+          </section>
+        </div>
+
+        <aside class="flash-side">
+          <div class="flash-loghead">
+            <div><span class="flash-step">LOG</span><h3>编译 / 烧录日志</h3></div>
+            <span class="status-line" id="flashJobStatus">IDLE</span>
+          </div>
+          <div class="flash-progress"><i id="flashProgress"></i></div>
+          <div class="flash-stage" id="flashStage">等待开始</div>
+          <div class="log-box">
+            <pre class="flash-log" id="flashLog">准备就绪。</pre>
+            <button class="icon-btn log-copy" id="flashCopyLog" type="button" title="复制烧录日志" aria-label="复制编译烧录日志">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg>
+            </button>
+          </div>
+          <div class="flash-log-actions">
+            <a class="btn btn-ghost btn-sm" id="flashDownload" href="/api/flash/firmware" hidden>下载 .bin</a>
+            <div class="flash-log-actions-right">
+              <button class="btn btn-ghost btn-sm flash-cancel" id="flashCancel" type="button" hidden>停止任务</button>
+              <button class="btn btn-ghost btn-sm" id="flashClearLog" type="button">清空日志</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <footer class="flash-foot">
+        <p class="flash-warn">烧录前请关闭串口监视器，并保持 USB 连接。</p>
+        <div class="flash-actions">
+          <button class="btn btn-secondary" id="flashCompileOnly" type="button">仅编译</button>
+          <button class="btn btn-primary" id="flashStart" type="button">一键编译并烧录</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <div class="scene-overlay" id="sceneOverlay" hidden>
+    <div class="scene-modal" role="dialog" aria-modal="true" aria-labelledby="sceneManagerTitle">
+      <header class="scene-modal-head">
+        <div>
+          <p class="eyebrow">Scene manager · Firmware scenes</p>
+          <h2 id="sceneManagerTitle">场景管理</h2>
+        </div>
+        <button class="icon-btn" id="sceneClose" type="button" aria-label="关闭场景管理">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </header>
+      <div class="scene-modal-body scene-manager" id="sceneManager">
+        <div class="scene-toolbar">
+          <div class="chips" id="sceneFilterChips" role="group" aria-label="场景分类"></div>
+          <div class="scene-tools">
+            <div class="scene-search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+              <input id="sceneSearch" type="search" placeholder="按名称、ID 或标签搜索场景" autocomplete="off" aria-label="搜索场景">
+            </div>
+            <div class="scene-package-buttons">
+              <button class="btn btn-secondary btn-sm" id="sceneCoCreate" type="button">共创场景库</button>
+              <button class="btn btn-secondary btn-sm" id="sceneImport" type="button">导入场景</button>
+              <button class="btn btn-secondary btn-sm" id="sceneExport" type="button">导出场景</button>
+              <button class="btn btn-secondary btn-sm" id="sceneCategories" type="button">分类管理</button>
+              <button class="btn btn-secondary btn-sm" id="sceneRefresh" type="button">刷新</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="scene-grid" id="sceneGrid" aria-live="polite"></div>
+        <div class="scene-pager" id="scenePager"></div>
+
+        <div class="scene-trash">
+          <button class="scene-trash-head" id="sceneTrashToggle" type="button" aria-expanded="false">
+            <span class="scene-trash-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"></path><path d="M10 11v5M14 11v5"></path></svg>
+              <span>回收站</span>
+            </span>
+            <span class="scene-trash-meta">
+              <span id="sceneTrashCount">空</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+            </span>
+          </button>
+          <div class="scene-trash-body" id="sceneTrashBody" hidden></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scene-overlay scene-overlay--stacked" id="scenePackageOverlay" hidden>
+    <div class="scene-modal scene-modal--package" role="dialog" aria-modal="true" aria-labelledby="scenePackageTitle">
+      <header class="scene-modal-head">
+        <div>
+          <p class="eyebrow" id="scenePackageEyebrow">Scene package · .CPS</p>
+          <h2 id="scenePackageTitle">场景包</h2>
+        </div>
+        <button class="icon-btn" id="scenePackageClose" type="button" aria-label="关闭场景包">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </header>
+      <div class="scene-package-body" id="scenePackageBody"></div>
+      <div class="scene-package-foot" id="scenePackageActions"></div>
+    </div>
+  </div>
+  <input id="scenePackageFile" type="file" accept=".cps,.CPS,.zip,application/zip" hidden>
+
+  <div class="scene-overlay scene-overlay--stacked scene-overlay--remote" id="sceneRemoteOverlay" hidden>
+    <div class="scene-modal scene-modal--remote" role="dialog" aria-modal="true" aria-labelledby="sceneRemoteTitle">
+      <header class="scene-modal-head">
+        <div>
+          <p class="eyebrow">Community scenes · GitHub</p>
+          <h2 id="sceneRemoteTitle">共创场景库</h2>
+        </div>
+        <button class="icon-btn" id="sceneRemoteClose" type="button" aria-label="关闭共创场景库">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </header>
+      <div class="scene-remote-body">
+        <div class="scene-remote-tools">
+          <label class="scene-remote-mirror">
+            <span>镜像地址（可选）</span>
+            <input id="sceneRemoteMirror" type="text" spellcheck="false" placeholder="https://mirror.example.com">
+          </label>
+          <button class="btn btn-secondary btn-sm" id="sceneRemoteRefresh" type="button">刷新共创场景库</button>
+        </div>
+        <div class="scene-remote-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+          <input id="sceneRemoteSearch" type="search" placeholder="搜索共创场景名称 / 作者 / 分类" autocomplete="off">
+        </div>
+        <div class="scene-remote-progress" id="sceneRemoteProgress" hidden>
+          <div class="scene-remote-progress-head"><span id="sceneRemoteProgressLabel">准备加载</span><b id="sceneRemoteProgressValue">0%</b></div>
+          <div class="scene-remote-progress-bar"><i id="sceneRemoteProgressFill"></i></div>
+        </div>
+        <p class="scene-remote-status" id="sceneRemoteStatus" hidden></p>
+        <div class="scene-remote-list" id="sceneRemoteList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scene-overlay scene-overlay--stacked" id="sceneEditOverlay" hidden>
+    <div class="scene-modal scene-modal--edit" role="dialog" aria-modal="true" aria-labelledby="sceneEditTitle">
+      <header class="scene-modal-head">
+        <div>
+          <p class="eyebrow">Scene editor · Metadata</p>
+          <h2 id="sceneEditTitle">编辑场景</h2>
+        </div>
+        <button class="icon-btn" id="sceneEditClose" type="button" aria-label="关闭场景编辑">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </header>
+      <div class="scene-modal-body scene-manager">
+        <form class="scene-edit-form" id="sceneEditForm" autocomplete="off">
+          <label class="scene-edit-field">
+            <span>场景名称</span>
+            <input id="sceneEditName" type="text" maxlength="40" placeholder="例如：深海鱼缸">
+          </label>
+          <div class="scene-edit-field">
+            <span>分类</span>
+            <div class="scene-category-picker" id="sceneEditCategoryPicker" role="group" aria-label="场景分类"></div>
+            <div class="scene-category-custom">
+              <input id="sceneEditCategory" type="text" maxlength="16" placeholder="输入新分类，按回车添加">
+              <button class="btn btn-secondary btn-sm" id="sceneEditCategoryAdd" type="button">添加</button>
+            </div>
+            <small class="scene-edit-hint" id="sceneEditCategoryHint">已选 1 / 3</small>
+          </div>
+          <label class="scene-edit-field">
+            <span>标签（用逗号或空格分隔，最多 8 个）</span>
+            <input id="sceneEditTags" type="text" maxlength="160" placeholder="例如：深海, 鱼, 霓虹">
+          </label>
+          <label class="scene-edit-field">
+            <span>排序（升序，数字越小越靠前）</span>
+            <input id="sceneEditOrder" type="number" min="0" max="9999" step="1" placeholder="例如：10">
+          </label>
+          <div class="scene-edit-field">
+            <span>场景类型</span>
+            <label class="scene-edit-check" for="sceneEditBuiltin">
+              <input id="sceneEditBuiltin" type="checkbox">
+              <span>设为内置场景 <small>内置场景不可删除；取消后可以删除</small></span>
+            </label>
+          </div>
+          <div class="scene-edit-field">
+            <span class="scene-edit-module-head">
+              <span>适配模组 <small>（用于首页“屏幕与棱镜模拟”的适配显示）</small></span>
+              <span class="scene-edit-module-tools">
+                <button class="btn btn-ghost btn-sm" type="button" data-scene-module-all>全选</button>
+                <button class="btn btn-ghost btn-sm" type="button" data-scene-module-none>清空</button>
+              </span>
+            </span>
+            <div class="scene-module-groups" id="sceneEditModules" aria-label="适配模组"></div>
+          </div>
+          <p class="scene-edit-hint">排序数字越小越靠前，场景列表和首页应用卡片都会按这个顺序升序显示。分类可以直接输入新名称；标签用于首页搜索；适配模组会显示在“屏幕与棱镜模拟”里。</p>
+          <div class="scene-edit-preview" id="sceneEditTagPreview" aria-live="polite"></div>
+          <div class="scene-edit-actions">
+            <button class="btn btn-secondary" type="button" id="sceneEditCancel">取消</button>
+            <button class="btn btn-primary" type="submit" id="sceneEditSave">保存修改</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="enc-overlay" id="enclosureOverlay" hidden>
+    <div class="enc-modal" role="dialog" aria-modal="true" aria-labelledby="encTitle">
+      <header class="enc-head">
+        <div>
+          <p class="eyebrow">Enclosure Studio · 3D printing</p>
+          <h2 id="encTitle">外壳方案</h2>
+        </div>
+        <div class="enc-head-side">
+          <span class="enc-printer-tag">BAMBU LAB · 256 MM</span>
+          <button class="icon-btn" id="encClose" type="button" aria-label="关闭外壳方案">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="enc-tabs" role="tablist" aria-label="外壳方案视图">
+        <button class="enc-tab is-active" id="encTabEditor" type="button" role="tab" aria-selected="true">配置器</button>
+        <button class="enc-tab" id="encTabLibrary" type="button" role="tab" aria-selected="false">外壳库 <span class="enc-tab-badge" id="encLibraryBadge">—</span></button>
+      </div>
+
+      <div class="enc-view" id="encEditorView">
+      <div class="enc-body">
+        <aside class="enc-config">
+          <section class="enc-group">
+            <label for="encBoard">开发板 <span>BOARD</span></label>
+            <select class="enc-select" id="encBoard"></select>
+            <div class="enc-num-grid">
+              <label class="enc-num-field"><span>长 mm</span><input class="enc-num" id="encBoardW" type="number" min="10" max="260" step="0.5"></label>
+              <label class="enc-num-field"><span>宽 mm</span><input class="enc-num" id="encBoardD" type="number" min="10" max="260" step="0.5"></label>
+              <label class="enc-num-field"><span>厚 mm</span><input class="enc-num" id="encBoardH" type="number" min="2" max="80" step="0.5"></label>
+            </div>
+          </section>
+
+          <section class="enc-group">
+            <label for="encScreen">屏幕模组 <span>SCREEN</span></label>
+            <select class="enc-select" id="encScreen"></select>
+            <div class="enc-num-grid">
+              <label class="enc-num-field"><span>宽 mm</span><input class="enc-num" id="encScreenW" type="number" min="10" max="220" step="0.5"></label>
+              <label class="enc-num-field"><span>高 mm</span><input class="enc-num" id="encScreenH" type="number" min="10" max="220" step="0.5"></label>
+              <label class="enc-num-field"><span>厚 mm</span><input class="enc-num" id="encScreenT" type="number" min="1" max="20" step="0.5"></label>
+            </div>
+            <p class="enc-hint" id="encScreenHint">—</p>
+          </section>
+
+          <section class="enc-group">
+            <label>分光棱镜 <span>PRISM</span></label>
+            <div class="enc-prisms" id="encPrisms"></div>
+            <div class="enc-inline-field">
+              <span>自定义棱镜边长</span>
+              <input class="enc-num" id="encPrismCustom" type="number" min="10" max="80" step="1" value="30"> <em>mm</em>
+            </div>
+          </section>
+
+          <section class="enc-group">
+            <label>分件颜色 <span>COLORS</span></label>
+            <div class="enc-colors" id="encColors">
+              <label class="enc-color-row"><span><i class="enc-color-dot" id="encColorDotBase"></i>底座</span><input type="color" id="encColorBase" value="#1b2733"><code id="encColorBaseHex">#1B2733</code></label>
+              <label class="enc-color-row"><span><i class="enc-color-dot" id="encColorDotScreen"></i>屏幕压框</span><input type="color" id="encColorScreen" value="#10e0ea"><code id="encColorScreenHex">#10E0EA</code></label>
+              <label class="enc-color-row"><span><i class="enc-color-dot" id="encColorDotPrism"></i>棱镜支架</span><input type="color" id="encColorPrism" value="#ff2d95"><code id="encColorPrismHex">#FF2D95</code></label>
+              <label class="enc-color-row"><span><i class="enc-color-dot" id="encColorDotLid"></i>底部盖板</span><input type="color" id="encColorLid" value="#3a4a58"><code id="encColorLidHex">#3A4A58</code></label>
+            </div>
+            <p class="enc-hint">拓竹 P3C / AMS 支持叠色打印；生成的 3MF 会写入每个零件的颜色。</p>
+          </section>
+
+          <section class="enc-group">
+            <p class="enc-note" id="encNote">文件会写入项目根目录 <code>enclosures/</code> 的独立子目录，可直接导入 Bambu Studio。</p>
+          </section>
+        </aside>
+
+        <section class="enc-preview">
+          <div class="enc-canvas-wrap">
+            <canvas id="encCanvas" width="1040" height="640" aria-label="外壳实时预览"></canvas>
+            <div class="enc-canvas-tools">
+              <span class="enc-drag-hint">拖动旋转 · 滚轮缩放</span>
+              <button class="enc-reset" id="encResetView" type="button">重置视角</button>
+            </div>
+          </div>
+          <div class="enc-spec" id="encSpec"></div>
+          <div class="enc-legend" id="encLegend"></div>
+
+          <div class="enc-generated" id="encGenerated" hidden>
+            <h3>生成完成</h3>
+            <p id="encDir"></p>
+            <div class="enc-downloads" id="encDownloads"></div>
+          </div>
+
+          <div class="enc-history" id="encHistory" hidden>
+            <h3>最近生成</h3>
+            <div class="enc-history-list" id="encHistoryList"></div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="enc-foot">
+        <span>拓竹 X1 / P1 / A1：256 × 256 × 256 mm · A1 mini：180 × 180 × 180 mm</span>
+        <div class="enc-foot-actions">
+          <span>STL · 可直接导入 Bambu Studio</span>
+          <button class="btn btn-primary btn-sm enc-generate" id="encGenerate" type="button">生成 3D 打印文件</button>
+        </div>
+      </footer>
+      </div>
+
+      <div class="enc-view enc-library-view" id="encLibraryView" hidden>
+        <div class="enc-library-body">
+          <aside class="enc-library-list">
+            <div class="enc-library-head">
+              <span>内置外壳</span>
+              <small id="encLibraryCount">—</small>
+            </div>
+            <div class="enc-library-cards" id="encLibraryCards"></div>
+            <p class="enc-library-status" id="encLibraryStatus">正在载入内置方案…</p>
+          </aside>
+          <section class="enc-library-preview">
+            <div class="enc-library-canvas-host" id="encLibraryCanvasHost"></div>
+            <div class="enc-library-info">
+              <div class="enc-library-title-row">
+                <h3 id="encLibraryName">—</h3>
+                <span>BUILT-IN</span>
+              </div>
+              <p id="encLibraryDesc"></p>
+              <div class="enc-library-actions">
+                <a class="btn btn-primary btn-sm" id="encLibraryDownload" download href="#">下载 3MF</a>
+                <button class="btn btn-secondary btn-sm" id="encLibraryEdit" type="button">二次编辑</button>
+              </div>
+              <div class="enc-spec" id="encLibrarySpec"></div>
+              <div class="enc-legend" id="encLibraryLegend"></div>
+              <div class="enc-library-files" id="encLibraryFiles"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="diy-overlay" id="diyOverlay" hidden>    <div class="diy-modal" role="dialog" aria-modal="true" aria-labelledby="diyTitle">
+      <header class="diy-head">
+        <div>
+          <p class="eyebrow">DIY Studio · Scene builder</p>
+          <h2 id="diyTitle">DIY 场景</h2>
+        </div>
+        <div class="diy-head-side">
+          <button class="icon-btn" id="diyClose" type="button" aria-label="关闭 DIY 场景工作室">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div class="diy-body" id="diyBody"></div>
+      <footer class="diy-foot">
+        <span class="diy-foot-note" id="diyFootNote">拼装元素后发布，会写入固件并自动上架首页场景库。</span>
+        <div class="diy-foot-actions">
+          <button class="btn btn-primary btn-sm" id="diyPublishSceneFoot" type="button">发布场景</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <div class="tut-overlay" id="tutorialOverlay" hidden>
+    <div class="tut-modal" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
+      <header class="tut-head">
+        <div>
+          <p class="eyebrow">First-run guide · Interactive</p>
+          <h2 id="tutTitle">从零接入 CyberPrism</h2>
+        </div>
+        <div class="tut-head-side">
+          <span class="tut-progress" aria-hidden="true"><i id="tutProgressBar"></i></span>
+          <span class="tut-step-label" id="tutStepLabel">01 / 05</span>
+          <button class="icon-btn" id="tutClose" type="button" aria-label="关闭教程">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div class="tut-body">
+        <nav class="tut-rail" id="tutRail" aria-label="教程步骤"></nav>
+        <section class="tut-main" id="tutMain"></section>
+      </div>
+      <footer class="tut-foot">
+        <span class="tut-foot-note">按 Esc 关闭 · 步骤可随时回看</span>
+        <div class="tut-foot-actions">
+          <button class="btn btn-secondary btn-sm" id="tutPrev" type="button">上一步</button>
+          <button class="btn btn-primary btn-sm" id="tutNext" type="button">下一步</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <div class="params-overlay" id="paramsOverlay" hidden>
+    <div class="params-modal" role="dialog" aria-modal="true" aria-labelledby="composerName">
+          <section class="panel composer" id="composerPanel">
+            <div class="panel-head">
+              <div class="composer-title">
+                <span class="composer-glyph" id="composerGlyph" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 16.5c2-6.5 4.6-9.5 8-9.5s6 3 8 9.5"></path>
+                    <path d="M8.5 16.5c1-3.6 2.2-5.4 3.5-5.4s2.5 1.8 3.5 5.4"></path>
+                  </svg>
+                </span>
+                <span class="title-text">
+                  <b id="composerName">深海鱼缸</b>
+                  <span id="composerType">AQUARIUM · 12 FPS</span>
+                </span>
+              </div>
+              <div class="params-head-actions">
+                <span class="status-line">LIVE</span>
+                <button class="icon-btn" id="paramsClose" type="button" aria-label="关闭参数设置">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6 6 18"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+  
+            <div class="panel-body">
+              <div class="param-list" id="paramList"></div>
+  
+              <div class="text-editor" id="textEditor" hidden>
+                <div class="control">
+                  <div class="control-head">
+                    <label for="textInput">显示文字</label>
+                    <span class="value" id="textCount">0 / 40</span>
+                  </div>
+                  <textarea id="textInput" maxlength="40" spellcheck="false" placeholder="输入要悬浮的文字，支持换行">CYBER
+  PRISM</textarea>
+                </div>
+  
+                <div class="color-row">
+                  <div class="control">
+                    <div class="control-head"><span class="label">字体</span></div>
+                    <div class="select-field">
+                      <select id="fontSelect" aria-label="字体">
+                        <option value="Orbitron">Orbitron · 科技</option>
+                        <option value="DM Sans">DM Sans · 克制</option>
+                        <option value="JetBrains Mono">JetBrains Mono · 终端</option>
+                      </select>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                    </div>
+                  </div>
+                  <div class="control">
+                    <div class="control-head"><span class="label">字号</span><span class="value" id="textSizeValue">64 px</span></div>
+                    <input id="textSize" type="range" min="24" max="120" step="2" value="64">
+                  </div>
+                </div>
+  
+                <div class="color-row">
+                  <div class="control">
+                    <div class="control-head"><span class="label">字距</span><span class="value" id="textTrackingValue">0.04</span></div>
+                    <input id="textTracking" type="range" min="0" max="0.3" step="0.01" value="0.04">
+                  </div>
+                  <div class="control">
+                    <div class="control-head"><span class="label">辉光</span><span class="value" id="textGlowValue">18</span></div>
+                    <input id="textGlow" type="range" min="0" max="40" step="1" value="18">
+                  </div>
+                </div>
+  
+                <div class="switch-row">
+                  <span class="switch-copy">
+                    <b>棱镜镜像</b>
+                    <span>屏幕内容左右翻转，悬空显示为正向</span>
+                  </span>
+                  <label class="switch">
+                    <input id="mirrorToggle" type="checkbox" checked>
+                    <span class="track" aria-hidden="true"></span>
+                  </label>
+                </div>
+  
+                <div class="hint-row">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
+                  <span>文字会先渲染为 320×320 的单色位图，再通过 Wi-Fi 传给开发板；扫描线与故障效果由固件叠加。</span>
+                </div>
+  
+                <div class="text-preview">
+                  <canvas id="textPreview" width="320" height="320" aria-label="文字在棱镜中的预览"></canvas>
+                  <div class="scan" aria-hidden="true"></div>
+                </div>
+              </div>
+            </div>
+  
+            <div class="composer-actions">
+              <div class="offline-note" id="offlineNote">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 21 20H3L12 3.5Z"></path><path d="M12 9v5M12 17h.01"></path></svg>
+                <span>尚未连接设备。连接后可将当前参数直接推送到棱镜。</span>
+              </div>
+              <button class="btn btn-primary" id="paramsPushBtn" type="button">推送到棱镜设备</button>
+            </div>
+          </section>
+    </div>
+  </div>
+  <svg class="device-guide" id="deviceGuide" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="deviceGuideGradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="currentColor" stop-opacity="0.1"></stop>
+        <stop offset="0.1" stop-color="currentColor" stop-opacity="0.24"></stop>
+        <stop offset="0.68" stop-color="currentColor" stop-opacity="0.22"></stop>
+        <stop offset="0.92" stop-color="currentColor" stop-opacity="0.06"></stop>
+        <stop offset="1" stop-color="currentColor" stop-opacity="0"></stop>
+      </linearGradient>
+    </defs>
+    <path class="guide-cable" id="deviceGuideCable" d=""></path>
+    <path class="guide-glow" id="deviceGuideGlow" d=""></path>
+    <path class="guide-line" id="deviceGuidePathA" d=""></path>
+    <path class="guide-line" id="deviceGuidePath" d=""></path>
+    <path class="guide-line" id="deviceGuidePathB" d=""></path>
+    <path class="guide-current" id="deviceGuideCurrentA" d=""></path>
+    <path class="guide-current" id="deviceGuideCurrent" d=""></path>
+    <path class="guide-current" id="deviceGuideCurrentB" d=""></path>
+  </svg>
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
+
+  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/enclosure.js"></script>
+</body>
+</html>

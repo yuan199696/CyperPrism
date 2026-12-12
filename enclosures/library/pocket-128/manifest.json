@@ -1,0 +1,162 @@
+{
+  "ok": true,
+  "id": "pocket-128",
+  "createdAt": "2026-12-11T23:33:25.874Z",
+  "printer": {
+    "name": "Bambu Lab X1 / P1 / A1 系列",
+    "buildVolume": {
+      "x": 256,
+      "y": 256,
+      "z": 256
+    },
+    "note": "A1 mini 打印床为 180 × 180 mm，请确认单件尺寸后再打印。"
+  },
+  "colors": {
+    "base": "#16242c",
+    "screenFrame": "#10e0ea",
+    "prismHolder": "#9b7bff",
+    "lid": "#2b3a46"
+  },
+  "library": true,
+  "libraryVersion": "1",
+  "dir": "library/pocket-128",
+  "params": {
+    "boardId": "esp32-s3-supermini",
+    "board": {
+      "w": 22.5,
+      "d": 18,
+      "h": 6
+    },
+    "screenId": "1-28-round",
+    "screen": {
+      "w": 40,
+      "h": 40,
+      "t": 3
+    },
+    "prism": 20,
+    "wall": 2.4,
+    "clearance": 0.4,
+    "colors": {
+      "base": "#16242c",
+      "screenFrame": "#10e0ea",
+      "prismHolder": "#9b7bff",
+      "lid": "#2b3a46"
+    },
+    "outer": {
+      "w": 52.8,
+      "d": 48.8,
+      "h": 16,
+      "innerW": 48,
+      "innerD": 44
+    }
+  },
+  "files": [
+    {
+      "file": "CyberPrism-kit.3mf",
+      "label": "多色整机（4 个对象 + 颜色）",
+      "triangles": 440,
+      "bounds": {
+        "size": [
+          52.8,
+          48.8,
+          33
+        ]
+      },
+      "isBundle": true,
+      "url": "/enclosures/library/pocket-128/CyberPrism-kit.3mf"
+    },
+    {
+      "file": "01-base.stl",
+      "label": "底座（含屏幕 45° 支撑）",
+      "triangles": 160,
+      "bounds": {
+        "min": [
+          -26.4,
+          -24.4,
+          0
+        ],
+        "max": [
+          26.4,
+          24.4,
+          29.6
+        ],
+        "size": [
+          52.8,
+          48.8,
+          29.6
+        ]
+      },
+      "url": "/enclosures/library/pocket-128/01-base.stl"
+    },
+    {
+      "file": "02-screen-frame.stl",
+      "label": "屏幕压框",
+      "triangles": 72,
+      "bounds": {
+        "min": [
+          -26,
+          -24,
+          0
+        ],
+        "max": [
+          26,
+          24,
+          3.2
+        ],
+        "size": [
+          52,
+          48,
+          3.2
+        ]
+      },
+      "url": "/enclosures/library/pocket-128/02-screen-frame.stl"
+    },
+    {
+      "file": "03-prism-holder.stl",
+      "label": "棱镜支架",
+      "triangles": 76,
+      "bounds": {
+        "min": [
+          -17,
+          -17,
+          0
+        ],
+        "max": [
+          17,
+          17,
+          33
+        ],
+        "size": [
+          34,
+          34,
+          33
+        ]
+      },
+      "url": "/enclosures/library/pocket-128/03-prism-holder.stl"
+    },
+    {
+      "file": "04-lid.stl",
+      "label": "底部盖板（散热槽）",
+      "triangles": 132,
+      "bounds": {
+        "min": [
+          -26.4,
+          -24.4,
+          0
+        ],
+        "max": [
+          26.4,
+          24.4,
+          2.2
+        ],
+        "size": [
+          52.8,
+          48.8,
+          2.2
+        ]
+      },
+      "url": "/enclosures/library/pocket-128/04-lid.stl"
+    }
+  ],
+  "readme": "/enclosures/library/pocket-128/README.md"
+}

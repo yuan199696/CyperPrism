@@ -1,0 +1,162 @@
+{
+  "ok": true,
+  "id": "cinema-35",
+  "createdAt": "2026-12-11T23:33:25.894Z",
+  "printer": {
+    "name": "Bambu Lab X1 / P1 / A1 系列",
+    "buildVolume": {
+      "x": 256,
+      "y": 256,
+      "z": 256
+    },
+    "note": "A1 mini 打印床为 180 × 180 mm，请确认单件尺寸后再打印。"
+  },
+  "colors": {
+    "base": "#111a21",
+    "screenFrame": "#67e8f9",
+    "prismHolder": "#f472b6",
+    "lid": "#22313b"
+  },
+  "library": true,
+  "libraryVersion": "1",
+  "dir": "library/cinema-35",
+  "params": {
+    "boardId": "esp32-s3-devkit",
+    "board": {
+      "w": 63,
+      "d": 26,
+      "h": 8
+    },
+    "screenId": "3-5-tft",
+    "screen": {
+      "w": 78,
+      "h": 58,
+      "t": 3
+    },
+    "prism": 50,
+    "wall": 2.4,
+    "clearance": 0.4,
+    "colors": {
+      "base": "#111a21",
+      "screenFrame": "#67e8f9",
+      "prismHolder": "#f472b6",
+      "lid": "#22313b"
+    },
+    "outer": {
+      "w": 90.8,
+      "d": 76.8,
+      "h": 18,
+      "innerW": 86,
+      "innerD": 72
+    }
+  },
+  "files": [
+    {
+      "file": "CyberPrism-kit.3mf",
+      "label": "多色整机（4 个对象 + 颜色）",
+      "triangles": 440,
+      "bounds": {
+        "size": [
+          90.8,
+          76.8,
+          60
+        ]
+      },
+      "isBundle": true,
+      "url": "/enclosures/library/cinema-35/CyberPrism-kit.3mf"
+    },
+    {
+      "file": "01-base.stl",
+      "label": "底座（含屏幕 45° 支撑）",
+      "triangles": 160,
+      "bounds": {
+        "min": [
+          -45.4,
+          -38.4,
+          0
+        ],
+        "max": [
+          45.4,
+          38.4,
+          45
+        ],
+        "size": [
+          90.8,
+          76.8,
+          45
+        ]
+      },
+      "url": "/enclosures/library/cinema-35/01-base.stl"
+    },
+    {
+      "file": "02-screen-frame.stl",
+      "label": "屏幕压框",
+      "triangles": 72,
+      "bounds": {
+        "min": [
+          -45,
+          -33,
+          0
+        ],
+        "max": [
+          45,
+          33,
+          3.2
+        ],
+        "size": [
+          90,
+          66,
+          3.2
+        ]
+      },
+      "url": "/enclosures/library/cinema-35/02-screen-frame.stl"
+    },
+    {
+      "file": "03-prism-holder.stl",
+      "label": "棱镜支架",
+      "triangles": 76,
+      "bounds": {
+        "min": [
+          -32,
+          -32,
+          0
+        ],
+        "max": [
+          32,
+          32,
+          60
+        ],
+        "size": [
+          64,
+          64,
+          60
+        ]
+      },
+      "url": "/enclosures/library/cinema-35/03-prism-holder.stl"
+    },
+    {
+      "file": "04-lid.stl",
+      "label": "底部盖板（散热槽）",
+      "triangles": 132,
+      "bounds": {
+        "min": [
+          -45.4,
+          -38.4,
+          0
+        ],
+        "max": [
+          45.4,
+          38.4,
+          2.2
+        ],
+        "size": [
+          90.8,
+          76.8,
+          2.2
+        ]
+      },
+      "url": "/enclosures/library/cinema-35/04-lid.stl"
+    }
+  ],
+  "readme": "/enclosures/library/cinema-35/README.md"
+}

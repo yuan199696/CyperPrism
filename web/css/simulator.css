@@ -1,0 +1,536 @@
+/* ==========================================================================
+   Device simulator — a photo-ish mockup of the 1.54" panel + 30 mm prism
+   ========================================================================== */
+
+.sim-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(4, 7, 11, 0.62);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  backdrop-filter: blur(18px) saturate(130%);
+}
+
+.sim-overlay[hidden] {
+  display: none;
+}
+
+.sim-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(1120px, 100%);
+  max-height: 94vh;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 22px;
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(16, 224, 234, 0.08), transparent 55%),
+    #070a0f;
+  color: #e6f6ff;
+  box-shadow:
+    0 40px 110px -30px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  animation: sim-in 0.36s var(--ease) both;
+}
+
+@keyframes sim-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.sim-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.sim-head .eyebrow {
+  color: rgba(160, 220, 235, 0.62);
+}
+
+.sim-head h2 {
+  margin-top: 5px;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+.sim-head-side {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sim-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(210, 245, 255, 0.78);
+  white-space: nowrap;
+}
+
+.sim-status .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--prism-cyan);
+  box-shadow: 0 0 10px var(--prism-cyan);
+  animation: pulse-dot 2s infinite;
+}
+
+.sim-head .icon-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: rgba(220, 240, 250, 0.75);
+}
+
+.sim-head .icon-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+/* --------------------------------- stage --------------------------------- */
+
+.sim-stage {
+  position: relative;
+  flex: 1;
+  min-height: 430px;
+  margin: 14px 20px 0;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 55% at 50% 62%, rgba(22, 46, 58, 0.55), transparent 70%),
+    radial-gradient(40% 40% at 22% 18%, rgba(16, 224, 234, 0.12), transparent 62%),
+    radial-gradient(38% 38% at 82% 26%, rgba(255, 45, 149, 0.1), transparent 62%),
+    linear-gradient(180deg, #060a10 0%, #04070b 52%, #020407 100%);
+  touch-action: none;
+  cursor: grab;
+}
+
+.sim-stage:active {
+  cursor: grabbing;
+}
+
+.sim-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(70% 70% at 50% 55%, #000 20%, transparent 100%);
+  -webkit-mask-image: radial-gradient(70% 70% at 50% 55%, #000 20%, transparent 100%);
+}
+
+.sim-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(75% 60% at 50% 108%, rgba(0, 0, 0, 0.7), transparent 62%);
+}
+
+.sim-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sim-float-tag {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(170, 215, 230, 0.5);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.sim-float-tag::before {
+  content: "";
+  width: 26px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(140, 220, 240, 0.4));
+}
+
+.sim-float-tag.sim-tag-a {
+  top: 18px;
+  left: 20px;
+}
+
+.sim-float-tag.sim-tag-b {
+  top: 18px;
+  right: 20px;
+}
+
+.sim-float-tag.sim-tag-b::before {
+  background: linear-gradient(90deg, rgba(140, 220, 240, 0.4), transparent);
+  order: 2;
+}
+
+.sim-live {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(4, 9, 14, 0.72);
+  color: #d7faff;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.sim-live .live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--prism-cyan);
+  box-shadow: 0 0 10px var(--prism-cyan);
+  animation: pulse-dot 2s infinite;
+}
+
+.sim-hint {
+  position: absolute;
+  z-index: 2;
+  right: 16px;
+  bottom: 16px;
+  color: rgba(160, 200, 215, 0.4);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  pointer-events: none;
+}
+
+/* --------------------------------- footer --------------------------------- */
+
+.sim-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 14px 24px 18px;
+}
+
+.sim-boards {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+}
+
+.sim-boards:empty {
+  display: none;
+}
+
+.sim-boards-label {
+  margin-right: 2px;
+  color: rgba(150, 195, 210, 0.5);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.sim-board-chip {
+  padding: 3px 9px;
+  border: 1px solid rgba(140, 220, 240, 0.28);
+  border-radius: 999px;
+  background: rgba(140, 220, 240, 0.08);
+  color: #d7f5ff;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.sim-metrics {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.sim-metrics > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 54px;
+}
+
+.sim-metrics b {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: #dff7ff;
+  letter-spacing: 0.01em;
+}
+
+.sim-metrics i {
+  font-family: var(--font-mono);
+  font-style: normal;
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(150, 195, 210, 0.5);
+}
+
+.sim-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sim-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 4px;
+  color: rgba(190, 225, 235, 0.7);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.sim-control input[type="range"] {
+  width: 108px;
+  accent-color: var(--prism-cyan);
+}
+
+.sim-control b {
+  min-width: 34px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: #dff7ff;
+  text-align: right;
+}
+
+.sim-views {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.sim-chip {
+  height: 27px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(190, 225, 235, 0.62);
+  font-size: 11px;
+  cursor: pointer;
+  transition: background var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+
+.sim-chip:hover {
+  color: #e8fbff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.sim-chip.is-active {
+  background: rgba(16, 224, 234, 0.16);
+  color: #baf9ff;
+  border-color: rgba(16, 224, 234, 0.35);
+}
+
+.sim-chip-ghost {
+  height: 33px;
+  border-color: rgba(255, 255, 255, 0.1);
+  padding: 0 14px;
+}
+
+.sim-chip-ghost[aria-pressed="false"] {
+  color: rgba(150, 190, 205, 0.42);
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+@media (max-width: 780px) {
+  .sim-overlay {
+    padding: 10px;
+  }
+
+  .sim-stage {
+    min-height: 340px;
+    margin: 10px 12px 0;
+  }
+
+  .sim-foot {
+    padding: 12px 14px 16px;
+    gap: 12px;
+  }
+
+  .sim-metrics {
+    gap: 14px;
+  }
+
+  .sim-hint {
+    display: none;
+  }
+
+  .sim-float-tag {
+    font-size: 8px;
+  }
+
+  .sim-control input[type="range"] {
+    width: 84px;
+  }
+}
+
+/* 推送到设备：仅图标按钮（放在模拟器控制区） */
+.sim-push-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.sim-push-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sim-push-btn.is-busy {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* ================= 明亮模式：模拟器 UI ================= */
+
+[data-theme="light"] .hero-sim .sim-inline {
+  border-color: var(--border);
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(16, 224, 234, 0.1), transparent 55%),
+    linear-gradient(180deg, #f8fbfd 0%, #edf4f9 100%);
+  color: var(--foreground);
+  box-shadow:
+    0 28px 60px -34px rgba(15, 35, 55, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+[data-theme="light"] .hero-sim .sim-stage {
+  border-color: rgba(15, 35, 55, 0.16);
+  background:
+    radial-gradient(60% 55% at 50% 62%, rgba(22, 46, 58, 0.7), transparent 70%),
+    radial-gradient(40% 40% at 22% 18%, rgba(16, 224, 234, 0.13), transparent 62%),
+    radial-gradient(38% 38% at 82% 26%, rgba(255, 45, 149, 0.1), transparent 62%),
+    linear-gradient(180deg, #142630 0%, #0a141b 55%, #050b10 100%);
+}
+
+[data-theme="light"] .hero-sim .sim-stage::before {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+}
+
+[data-theme="light"] .hero-sim .sim-stage::after {
+  background: radial-gradient(75% 60% at 50% 108%, rgba(0, 0, 0, 0.62), transparent 62%);
+}
+
+[data-theme="light"] .hero-sim .sim-metrics b,
+[data-theme="light"] .hero-sim .sim-control b {
+  color: #14232d;
+}
+
+[data-theme="light"] .hero-sim .sim-metrics i,
+[data-theme="light"] .hero-sim .sim-boards-label {
+  color: #70818d;
+}
+
+[data-theme="light"] .hero-sim .sim-control {
+  color: #596b77;
+}
+
+[data-theme="light"] .hero-sim .sim-board-chip {
+  border-color: rgba(15, 35, 55, 0.16);
+  background: rgba(255, 255, 255, 0.8);
+  color: #263844;
+}
+
+[data-theme="light"] .hero-sim .sim-views {
+  border-color: rgba(15, 35, 55, 0.14);
+  background: rgba(238, 245, 249, 0.95);
+}
+
+[data-theme="light"] .hero-sim .sim-chip {
+  color: #5f727e;
+}
+
+[data-theme="light"] .hero-sim .sim-chip:hover {
+  color: #14232d;
+  background: rgba(15, 35, 55, 0.07);
+}
+
+[data-theme="light"] .hero-sim .sim-chip.is-active {
+  border-color: rgba(8, 126, 139, 0.36);
+  background: rgba(16, 224, 234, 0.24);
+  color: #076975;
+}
+
+[data-theme="light"] .hero-sim .sim-chip-ghost {
+  border-color: rgba(15, 35, 55, 0.14);
+}
+
+[data-theme="light"] .hero-sim .sim-chip-ghost[aria-pressed="false"] {
+  color: #81929c;
+  border-color: rgba(15, 35, 55, 0.08);
+  opacity: 0.6;
+}
+
+[data-theme="light"] .hero-sim .sim-live {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(4, 9, 14, 0.78);
+  color: #d7faff;
+}
+
+[data-theme="light"] .hero-sim .sim-live .live-dot {
+  background: var(--prism-cyan);
+  box-shadow: 0 0 10px var(--prism-cyan);
+}
+
+[data-theme="light"] .hero-sim .sim-push-btn {
+  box-shadow: 0 8px 18px -8px rgba(16, 154, 170, 0.55);
+}

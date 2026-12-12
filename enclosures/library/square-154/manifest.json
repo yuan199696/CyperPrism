@@ -1,0 +1,162 @@
+{
+  "ok": true,
+  "id": "square-154",
+  "createdAt": "2026-12-11T23:33:25.878Z",
+  "printer": {
+    "name": "Bambu Lab X1 / P1 / A1 系列",
+    "buildVolume": {
+      "x": 256,
+      "y": 256,
+      "z": 256
+    },
+    "note": "A1 mini 打印床为 180 × 180 mm，请确认单件尺寸后再打印。"
+  },
+  "colors": {
+    "base": "#202f38",
+    "screenFrame": "#f8f8f2",
+    "prismHolder": "#ff2d95",
+    "lid": "#303f4a"
+  },
+  "library": true,
+  "libraryVersion": "1",
+  "dir": "library/square-154",
+  "params": {
+    "boardId": "esp32-s3-supermini",
+    "board": {
+      "w": 22.5,
+      "d": 18,
+      "h": 6
+    },
+    "screenId": "1-54-square",
+    "screen": {
+      "w": 35,
+      "h": 35,
+      "t": 3
+    },
+    "prism": 25,
+    "wall": 2.4,
+    "clearance": 0.4,
+    "colors": {
+      "base": "#202f38",
+      "screenFrame": "#f8f8f2",
+      "prismHolder": "#ff2d95",
+      "lid": "#303f4a"
+    },
+    "outer": {
+      "w": 47.8,
+      "d": 51.8,
+      "h": 16,
+      "innerW": 43,
+      "innerD": 47
+    }
+  },
+  "files": [
+    {
+      "file": "CyberPrism-kit.3mf",
+      "label": "多色整机（4 个对象 + 颜色）",
+      "triangles": 440,
+      "bounds": {
+        "size": [
+          47.8,
+          51.8,
+          37.5
+        ]
+      },
+      "isBundle": true,
+      "url": "/enclosures/library/square-154/CyberPrism-kit.3mf"
+    },
+    {
+      "file": "01-base.stl",
+      "label": "底座（含屏幕 45° 支撑）",
+      "triangles": 160,
+      "bounds": {
+        "min": [
+          -23.9,
+          -25.9,
+          0
+        ],
+        "max": [
+          23.9,
+          25.9,
+          31.3
+        ],
+        "size": [
+          47.8,
+          51.8,
+          31.3
+        ]
+      },
+      "url": "/enclosures/library/square-154/01-base.stl"
+    },
+    {
+      "file": "02-screen-frame.stl",
+      "label": "屏幕压框",
+      "triangles": 72,
+      "bounds": {
+        "min": [
+          -23.5,
+          -21.5,
+          0
+        ],
+        "max": [
+          23.5,
+          21.5,
+          3.2
+        ],
+        "size": [
+          47,
+          43,
+          3.2
+        ]
+      },
+      "url": "/enclosures/library/square-154/02-screen-frame.stl"
+    },
+    {
+      "file": "03-prism-holder.stl",
+      "label": "棱镜支架",
+      "triangles": 76,
+      "bounds": {
+        "min": [
+          -19.5,
+          -19.5,
+          0
+        ],
+        "max": [
+          19.5,
+          19.5,
+          37.5
+        ],
+        "size": [
+          39,
+          39,
+          37.5
+        ]
+      },
+      "url": "/enclosures/library/square-154/03-prism-holder.stl"
+    },
+    {
+      "file": "04-lid.stl",
+      "label": "底部盖板（散热槽）",
+      "triangles": 132,
+      "bounds": {
+        "min": [
+          -23.9,
+          -25.9,
+          0
+        ],
+        "max": [
+          23.9,
+          25.9,
+          2.2
+        ],
+        "size": [
+          47.8,
+          51.8,
+          2.2
+        ]
+      },
+      "url": "/enclosures/library/square-154/04-lid.stl"
+    }
+  ],
+  "readme": "/enclosures/library/square-154/README.md"
+}

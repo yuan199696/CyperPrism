@@ -1,0 +1,788 @@
+/* ==========================================================================
+   First-run interactive tutorial
+   ========================================================================== */
+
+.tutorial-trigger {
+  height: 34px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  gap: 7px;
+}
+
+.tutorial-trigger:hover {
+  color: var(--foreground);
+  border-color: var(--background-400);
+}
+
+.tutorial-trigger svg {
+  width: 14px;
+  height: 14px;
+}
+
+.tut-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 190;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: rgba(8, 12, 18, 0.44);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+
+.tut-overlay[hidden] {
+  display: none;
+}
+
+.tut-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(1160px, 100%);
+  height: min(88vh, 860px);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--shadow-2xl);
+  overflow: hidden;
+  animation: tut-in 0.34s var(--ease) both;
+}
+
+@keyframes tut-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.tut-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.tut-head h2 {
+  margin-top: 5px;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+.tut-head-side {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tut-progress {
+  position: relative;
+  width: 128px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--secondary);
+  overflow: hidden;
+}
+
+.tut-progress i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 20%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--prism-cyan), var(--prism-violet));
+  transition: width var(--dur-3) var(--ease);
+}
+
+.tut-step-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.tut-body {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  min-height: 0;
+  flex: 1;
+}
+
+.tut-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 12px;
+  border-right: 1px solid var(--border-soft);
+  background: var(--accent-surface);
+  overflow-y: auto;
+}
+
+.tut-rail-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-1) ease, color var(--dur-1) ease, border-color var(--dur-1) ease;
+}
+
+.tut-rail-item:hover {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+
+.tut-rail-item.is-active {
+  border-color: color-mix(in srgb, var(--primary) 32%, transparent);
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.tut-rail-no {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground);
+}
+
+.tut-rail-item.is-active .tut-rail-no {
+  color: var(--primary);
+}
+
+.tut-main {
+  min-width: 0;
+  padding: 22px 26px 26px;
+  overflow-y: auto;
+}
+
+.tut-main h3 {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.tut-main h4 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.tut-lede {
+  margin-top: 7px;
+  max-width: 720px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.tut-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.tut-card {
+  padding: 13px 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: 13px;
+  background: var(--background);
+}
+
+.tut-card-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 6px;
+}
+
+.tut-card-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+}
+
+.tut-card-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.tut-card b {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.tut-card p {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.tut-note {
+  display: flex;
+  gap: 9px;
+  margin-top: 16px;
+  padding: 11px 13px;
+  border: 1px solid color-mix(in srgb, var(--prism-amber) 30%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--prism-amber) 8%, var(--card));
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.tut-note svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #b8860b;
+}
+
+/* -------------------------------- wiring --------------------------------- */
+
+.tut-wire-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.tut-select {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 210px;
+}
+
+.tut-select span {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.tut-select select {
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 12.5px;
+}
+
+.tut-wire-hint {
+  margin-left: auto;
+  align-self: center;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+.tut-wiring {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 302px;
+  gap: 14px;
+  margin-top: 14px;
+  align-items: start;
+}
+
+.tut-diagram {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  overflow: hidden;
+  background:
+    radial-gradient(70% 60% at 30% 0%, rgba(16, 224, 234, 0.09), transparent 60%),
+    radial-gradient(60% 60% at 88% 92%, rgba(255, 45, 149, 0.07), transparent 62%),
+    linear-gradient(180deg, #070b11, #04070b);
+}
+
+.tut-diagram::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 38px 38px;
+  mask-image: radial-gradient(80% 80% at 50% 50%, #000 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(80% 80% at 50% 50%, #000 30%, transparent 100%);
+}
+
+.tut-diagram svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.tut-wire {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.82;
+  cursor: pointer;
+  transition: opacity var(--dur-1) ease, stroke-width var(--dur-1) ease;
+}
+
+.tut-wire:hover,
+.tut-wire:focus-visible {
+  stroke-width: 5;
+  opacity: 1;
+  outline: none;
+}
+
+.tut-wiring.has-active .tut-wire {
+  opacity: 0.18;
+}
+
+.tut-wiring.has-active .tut-wire.is-active {
+  opacity: 1;
+  stroke-width: 5;
+}
+
+.tut-wire-flow {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tut-wire-flow.is-on {
+  opacity: 0.55;
+  animation: tut-dash 1s linear infinite;
+}
+
+@keyframes tut-dash {
+  to { stroke-dashoffset: -26; }
+}
+
+.tut-wire-label {
+  opacity: 0;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  fill: #dffcff;
+  transition: opacity var(--dur-1) ease;
+}
+
+.tut-wire-label.is-on {
+  opacity: 1;
+}
+
+.tut-pin {
+  cursor: pointer;
+}
+
+.tut-pin text {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+  fill: rgba(206, 236, 245, 0.66);
+  transition: fill var(--dur-1) ease;
+}
+
+.tut-pin .tut-pin-ring {
+  fill: none;
+  stroke-width: 1.4;
+  opacity: 0;
+  transition: opacity var(--dur-1) ease;
+}
+
+.tut-pin.is-hot text {
+  fill: #ffffff;
+}
+
+.tut-pin.is-hot .tut-pin-ring {
+  opacity: 1;
+  animation: tut-pin-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes tut-pin-pulse {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  50% { opacity: 0.3; transform: scale(1.35); }
+}
+
+.tut-pin .tut-pin-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.tut-wire-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 260px;
+  padding: 15px;
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  background: var(--background);
+}
+
+.tut-wire-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.tut-wire-empty svg {
+  width: 22px;
+  height: 22px;
+  color: var(--muted-foreground);
+}
+
+.tut-wire-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.tut-wire-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--wire, var(--primary));
+  box-shadow: 0 0 10px var(--wire, var(--primary));
+}
+
+.tut-wire-desc {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 12px;
+  line-height: 1.62;
+}
+
+.tut-wire-desc dt {
+  margin-bottom: 1px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.12em;
+  color: var(--muted-foreground);
+}
+
+.tut-wire-desc dd {
+  color: var(--foreground);
+}
+
+.tut-wire-desc .is-warn {
+  color: var(--danger);
+}
+
+.tut-pin-table {
+  margin-top: 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.tut-pin-row {
+  display: grid;
+  grid-template-columns: 1.1fr 1.4fr 1.1fr;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 9px 13px;
+  border: 0;
+  border-top: 1px solid var(--border-soft);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-1) ease;
+}
+
+.tut-pin-row:first-child {
+  border-top: 0;
+}
+
+.tut-pin-row:hover {
+  background: var(--secondary);
+}
+
+.tut-pin-row.is-active {
+  background: color-mix(in srgb, var(--primary) 9%, var(--card));
+}
+
+.tut-pin-head {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+  background: var(--accent-surface);
+  cursor: default;
+}
+
+.tut-pin-row .tut-pin-name {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.tut-pin-row .tut-pin-role {
+  color: var(--muted-foreground);
+}
+
+.tut-pin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tut-pin-chip i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--wire, var(--primary));
+}
+
+.tut-board-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.tut-board-tag b {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+/* --------------------------------- footer -------------------------------- */
+
+.tut-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 24px 15px;
+  border-top: 1px solid var(--border-soft);
+  background: color-mix(in srgb, var(--accent-surface) 50%, transparent);
+}
+
+.tut-foot-note {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.tut-foot-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* -------------------------------- actions -------------------------------- */
+
+.tut-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 16px;
+}
+
+.tut-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.tut-step-card {
+  display: flex;
+  gap: 13px;
+  padding: 13px 15px;
+  border: 1px solid var(--border-soft);
+  border-radius: 13px;
+  background: var(--background);
+}
+
+.tut-step-no {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.tut-step-card b {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.tut-step-card p {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.tut-code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.tut-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.tut-check svg {
+  width: 14px;
+  height: 14px;
+  color: var(--success);
+}
+
+@media (max-width: 1040px) {
+  .tut-wiring {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tut-wire-panel {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 820px) {
+  .tut-overlay {
+    padding: 10px;
+  }
+
+  .tut-modal {
+    height: 94vh;
+  }
+
+  .tut-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .tut-rail {
+    flex-direction: row;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-soft);
+    overflow-x: auto;
+    padding: 8px 10px;
+  }
+
+  .tut-rail-item {
+    flex: 0 0 auto;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .tut-main {
+    padding: 16px 14px 20px;
+  }
+
+  .tut-head {
+    padding: 14px 16px 12px;
+  }
+
+  .tut-head h2 {
+    font-size: 21px;
+  }
+
+  .tut-progress {
+    display: none;
+  }
+
+  .tut-head .eyebrow {
+    display: none;
+  }
+
+  .tut-foot {
+    padding: 10px 14px 12px;
+  }
+
+  .tut-foot-note {
+    display: none;
+  }
+
+  .tut-select {
+    min-width: 0;
+    flex: 1 1 160px;
+  }
+
+  .tut-wire-hint {
+    margin-left: 0;
+  }
+
+  .tut-pin-row {
+    grid-template-columns: 1fr 1.2fr 1fr;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 640px) {
+  .tutorial-trigger span {
+    display: none;
+  }
+
+  .tutorial-trigger {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .tut-pin-row {
+    grid-template-columns: 1fr 1.2fr;
+  }
+
+  .tut-pin-row .tut-pin-role {
+    display: none;
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "ok": true,
+  "id": "wide-32",
+  "createdAt": "2026-12-11T23:33:25.890Z",
+  "printer": {
+    "name": "Bambu Lab X1 / P1 / A1 系列",
+    "buildVolume": {
+      "x": 256,
+      "y": 256,
+      "z": 256
+    },
+    "note": "A1 mini 打印床为 180 × 180 mm，请确认单件尺寸后再打印。"
+  },
+  "colors": {
+    "base": "#1d2b33",
+    "screenFrame": "#22d3ee",
+    "prismHolder": "#a78bfa",
+    "lid": "#31434e"
+  },
+  "library": true,
+  "libraryVersion": "1",
+  "dir": "library/wide-32",
+  "params": {
+    "boardId": "esp32-s3-devkit",
+    "board": {
+      "w": 63,
+      "d": 26,
+      "h": 8
+    },
+    "screenId": "3-2-tft",
+    "screen": {
+      "w": 68,
+      "h": 52,
+      "t": 3
+    },
+    "prism": 40,
+    "wall": 2.4,
+    "clearance": 0.4,
+    "colors": {
+      "base": "#1d2b33",
+      "screenFrame": "#22d3ee",
+      "prismHolder": "#a78bfa",
+      "lid": "#31434e"
+    },
+    "outer": {
+      "w": 80.8,
+      "d": 66.8,
+      "h": 18,
+      "innerW": 76,
+      "innerD": 62
+    }
+  },
+  "files": [
+    {
+      "file": "CyberPrism-kit.3mf",
+      "label": "多色整机（4 个对象 + 颜色）",
+      "triangles": 440,
+      "bounds": {
+        "size": [
+          80.8,
+          66.8,
+          51
+        ]
+      },
+      "isBundle": true,
+      "url": "/enclosures/library/wide-32/CyberPrism-kit.3mf"
+    },
+    {
+      "file": "01-base.stl",
+      "label": "底座（含屏幕 45° 支撑）",
+      "triangles": 160,
+      "bounds": {
+        "min": [
+          -40.4,
+          -33.4,
+          0
+        ],
+        "max": [
+          40.4,
+          33.4,
+          39.5
+        ],
+        "size": [
+          80.8,
+          66.8,
+          39.5
+        ]
+      },
+      "url": "/enclosures/library/wide-32/01-base.stl"
+    },
+    {
+      "file": "02-screen-frame.stl",
+      "label": "屏幕压框",
+      "triangles": 72,
+      "bounds": {
+        "min": [
+          -40,
+          -30,
+          0
+        ],
+        "max": [
+          40,
+          30,
+          3.2
+        ],
+        "size": [
+          80,
+          60,
+          3.2
+        ]
+      },
+      "url": "/enclosures/library/wide-32/02-screen-frame.stl"
+    },
+    {
+      "file": "03-prism-holder.stl",
+      "label": "棱镜支架",
+      "triangles": 76,
+      "bounds": {
+        "min": [
+          -27,
+          -27,
+          0
+        ],
+        "max": [
+          27,
+          27,
+          51
+        ],
+        "size": [
+          54,
+          54,
+          51
+        ]
+      },
+      "url": "/enclosures/library/wide-32/03-prism-holder.stl"
+    },
+    {
+      "file": "04-lid.stl",
+      "label": "底部盖板（散热槽）",
+      "triangles": 132,
+      "bounds": {
+        "min": [
+          -40.4,
+          -33.4,
+          0
+        ],
+        "max": [
+          40.4,
+          33.4,
+          2.2
+        ],
+        "size": [
+          80.8,
+          66.8,
+          2.2
+        ]
+      },
+      "url": "/enclosures/library/wide-32/04-lid.stl"
+    }
+  ],
+  "readme": "/enclosures/library/wide-32/README.md"
+}

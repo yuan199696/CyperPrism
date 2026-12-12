@@ -1,0 +1,13 @@
+{
+  "name": "cyber-prism",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CyberPrism — ESP8266/ESP32 + ST7796/ILI9341/ST7789 etc. beam-splitter holographic display manager with a local one-click flasher",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
