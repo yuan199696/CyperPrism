@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640">
+  <defs>
+    <radialGradient id="bg" cx="52%" cy="38%" r="80%">
+      <stop offset="0" stop-color="#122b34"/>
+      <stop offset="0.6" stop-color="#08121a"/>
+      <stop offset="1" stop-color="#050a0e"/>
+    </radialGradient>
+    <linearGradient id="tray" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#faf7ef"/>
+      <stop offset="1" stop-color="#d6cfc1"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b2630"/>
+      <stop offset="0.5" stop-color="#06141c"/>
+      <stop offset="1" stop-color="#0b1c25"/>
+    </linearGradient>
+    <linearGradient id="prism" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#bffff4" stop-opacity="0.36"/>
+      <stop offset="1" stop-color="#10e0ea" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#31424f"/>
+      <stop offset="1" stop-color="#17222b"/>
+    </linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="12"/></filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <rect width="960" height="640" fill="url(#bg)"/>
+  <g opacity="0.12" stroke="#7effe0" stroke-width="1">
+    <path d="M0 540H960M0 480H960M0 420H960M0 360H960M0 300H960M0 240H960"/>
+  </g>
+  <ellipse cx="480" cy="552" rx="300" ry="40" fill="#10e0ea" opacity="0.12" filter="url(#glow)"/>
+  <ellipse cx="480" cy="552" rx="235" ry="24" fill="#020608" opacity="0.72"/>
+
+  <!-- base with open-top C cradles -->
+  <g>
+    <path d="M222 505 L738 505 L754 532 L206 532 Z" fill="#0f1920" stroke="#7effe0" stroke-opacity="0.25" stroke-width="1.2"/>
+    <rect x="262" y="532" width="436" height="28" rx="11" fill="url(#base)" stroke="#7effe0" stroke-opacity="0.3" stroke-width="1.2"/>
+    <rect x="450" y="505" width="60" height="55" fill="#0a1117" stroke="#7effe0" stroke-opacity="0.18"/>
+    <path d="M272 431 A58 58 0 1 0 272 421" fill="none" stroke="#7effe0" stroke-opacity="0.5" stroke-width="18" stroke-linecap="round"/>
+    <path d="M688 431 A58 58 0 1 1 688 421" fill="none" stroke="#7effe0" stroke-opacity="0.5" stroke-width="18" stroke-linecap="round"/>
+    <circle cx="272" cy="418" r="31" fill="#0a141b" stroke="#7effe0" stroke-opacity="0.5" stroke-width="2"/>
+    <circle cx="688" cy="418" r="31" fill="#0a141b" stroke="#7effe0" stroke-opacity="0.5" stroke-width="2"/>
+    <g fill="#7effe0" opacity="0.85">
+      <circle cx="707" cy="450" r="2.5"/><circle cx="719" cy="439" r="2.5"/><circle cx="724" cy="424" r="2.5"/><circle cx="723" cy="408" r="2.5"/><circle cx="715" cy="394" r="2.5"/>
+    </g>
+    <path d="M688 355 C 710 340 734 350 742 376" fill="none" stroke="#ece7dc" stroke-width="10" stroke-linecap="round"/>
+    <path d="M742 376 L760 378" fill="none" stroke="#ece7dc" stroke-width="9" stroke-linecap="round"/>
+  </g>
+
+  <!-- screen-up tray -->
+  <g>
+    <rect x="270" y="302" width="420" height="208" rx="26" fill="#b9b2a5"/>
+    <rect x="268" y="294" width="420" height="204" rx="26" fill="url(#tray)" stroke="#fff" stroke-opacity="0.55" stroke-width="1.4"/>
+    <rect x="296" y="308" width="72" height="42" rx="10" fill="#0b2630" stroke="#14d7e6" stroke-opacity="0.7" stroke-width="1.4"/>
+    <rect x="382" y="306" width="196" height="176" rx="15" fill="#0a1218" stroke="#bffff4" stroke-opacity="0.35" stroke-width="2"/>
+    <rect x="392" y="316" width="176" height="156" rx="10" fill="url(#screen)" stroke="#14d7e6" stroke-opacity="0.6" stroke-width="1.3"/>
+    <g opacity="0.8">
+      <circle cx="480" cy="394" r="54" fill="none" stroke="#14d7e6" stroke-width="1.5" opacity="0.55"/>
+      <circle cx="480" cy="394" r="36" fill="none" stroke="#7effe0" stroke-width="1.1" opacity="0.6"/>
+      <path d="M480 357 L498 394 L480 431 L462 394 Z" fill="none" stroke="#bffff4" stroke-width="1.4"/>
+      <path d="M480 357 V431M462 394 H498" stroke="#ff3d8b" stroke-width="1" opacity="0.7"/>
+    </g>
+    <text x="480" y="461" text-anchor="middle" fill="#7effe0" opacity="0.7" font-family="ui-monospace,monospace" font-size="10" letter-spacing="2">480×480 · SCREEN UP</text>
+    <rect x="290" y="366" width="9" height="38" rx="4.5" fill="#14d7e6" opacity="0.7"/>
+    <rect x="656" y="350" width="9" height="28" rx="4.5" fill="#14d7e6" opacity="0.55"/>
+    <rect x="656" y="398" width="9" height="32" rx="4.5" fill="#14d7e6" opacity="0.55"/>
+    <rect x="424" y="486" width="58" height="8" rx="3" fill="#0b141a"/>
+  </g>
+
+  <!-- prism cube directly above the screen -->
+  <g>
+    <path d="M410 204 L480 164 L566 196 L566 316 L480 352 L410 312 Z" fill="url(#prism)" stroke="#7effe0" stroke-opacity="0.7" stroke-width="1.6"/>
+    <path d="M410 204 L480 240 L566 196 M480 240 L480 352 M410 312 L480 240" fill="none" stroke="#bffff4" stroke-opacity="0.5" stroke-width="1.2"/>
+    <path d="M480 352 L480 386" stroke="#7effe0" stroke-dasharray="4 4" stroke-width="1.4" opacity="0.7"/>
+    <circle cx="480" cy="394" r="4" fill="#7effe0"/>
+  </g>
+
+  <!-- 4-post cage around the prism -->
+  <g fill="#14d7e6" stroke="#7effe0" stroke-opacity="0.5" stroke-width="1">
+    <rect x="386" y="292" width="18" height="104" rx="4" opacity="0.9"/>
+    <rect x="556" y="292" width="18" height="104" rx="4" opacity="0.9"/>
+    <rect x="386" y="292" width="18" height="24" rx="4" opacity="0.9"/>
+    <rect x="556" y="292" width="18" height="24" rx="4" opacity="0.9"/>
+    <rect x="392" y="286" width="6" height="20" rx="2" fill="#ffd1e3" opacity="0.7"/>
+    <rect x="562" y="286" width="6" height="20" rx="2" fill="#ffd1e3" opacity="0.7"/>
+  </g>
+  <path d="M404 396 L556 396" stroke="#14d7e6" stroke-width="7" stroke-opacity="0.7" stroke-linecap="round"/>
+  <path d="M404 292 L556 292" stroke="#14d7e6" stroke-width="5" stroke-opacity="0.55" stroke-linecap="round"/>
+
+  <!-- callouts -->
+  <g font-family="ui-monospace,SFMono-Regular,monospace" font-size="10.5" fill="#bffff4">
+    <g opacity="0.78">
+      <text x="56" y="112" fill="#7effe0" font-size="10" letter-spacing="1.4">SCREEN-UP TRAY · v3</text>
+      <text x="56" y="130">屏幕朝上，棱镜在显示区正上方</text>
+      <text x="56" y="237">PRISM · 40 mm</text>
+      <text x="56" y="252" opacity="0.55">底面落在屏幕中央 · 穿过 42×42 顶窗</text>
+      <path d="M192 246 H390" stroke="#7effe0" stroke-opacity="0.4" stroke-dasharray="3 5"/>
+      <text x="56" y="356">4-POST CAGE</text>
+      <text x="56" y="371" opacity="0.55">四只定位脚 → 顶部四角方孔卡座</text>
+      <path d="M208 364 H384" stroke="#7effe0" stroke-opacity="0.4" stroke-dasharray="3 5"/>
+      <text x="56" y="463">C-CRADLE + LEVER</text>
+      <text x="56" y="478" opacity="0.55">顶部开口卡座 · 15°–55° 俯仰</text>
+      <path d="M240 470 H264" stroke="#7effe0" stroke-opacity="0.4" stroke-dasharray="3 5"/>
+    </g>
+    <g text-anchor="end" opacity="0.8">
+      <text x="906" y="118" fill="#7effe0">DEVICE ORIENTATION</text>
+      <text x="906" y="134" opacity="0.55">USB-C 前侧 · 三键背面</text>
+      <text x="906" y="149" opacity="0.55">MIC / microSD 左 · MIC / 扬声器右</text>
+      <text x="906" y="314" fill="#ffb8d2">SCREEN + PRISM TOGETHER</text>
+      <text x="906" y="329" opacity="0.55">绕水平轴同步俯仰</text>
+      <text x="906" y="358" fill="#ffb8d2">SNAP BOTTOM COVER</text>
+      <text x="906" y="373" opacity="0.55">前 / 后两边 × 2 只卡扣</text>
+      <text x="906" y="545" opacity="0.75">TILT DOCK · 2.16" · v3</text>
+    </g>
+  </g>
+
+  <g>
+    <text x="52" y="54" font-family="Georgia,serif" font-size="30" font-weight="600" fill="#f4f0e6" letter-spacing="-0.5">Prism Dock · 2.16"</text>
+    <text x="53" y="78" font-family="ui-monospace,monospace" font-size="10.5" letter-spacing="2" fill="#7effe0" opacity="0.75">WAVESHARE ESP32-S3-TOUCH-AMOLED-2.16 · SCREEN-UP OPTICAL TRAY</text>
+    <g transform="translate(52 600)" font-family="ui-monospace,monospace" font-size="9.5" fill="#bffff4">
+      <circle cx="5" cy="-3" r="5" fill="#1b2733" stroke="#7effe0" stroke-opacity="0.4"/><text x="16" y="1">底座</text>
+      <circle cx="92" cy="-3" r="5" fill="#ece7dc"/><text x="103" y="1">设备托盘</text>
+      <circle cx="188" cy="-3" r="5" fill="#14d7e6"/><text x="199" y="1">棱镜笼架</text>
+      <circle cx="282" cy="-3" r="5" fill="#2e4c5a"/><text x="293" y="1">底盖</text>
+      <circle cx="352" cy="-3" r="5" fill="#ff3d8b"/><text x="363" y="1">按压侧盖</text>
+    </g>
+    <text x="908" y="610" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#7effe0" opacity="0.62">84 × 62 × ~98 mm · 5 COLOUR · 3MF · v3.2</text>
+  </g>
+</svg>

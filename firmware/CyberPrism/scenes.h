@@ -4,9 +4,31 @@
 #include "config.h"
 #include <TFT_eSPI.h>
 
-/* 帧缓冲模式（ESP32-S3 + PSRAM）下，场景绘制目标从这个精灵走 */
+/* Framebuffer mode: the scene render target is a sprite. For the Waveshare
+ * CO5300 path use a host-order PSRAM canvas instead of TFT_eSprite, avoiding
+ * the per-frame 16-bit byte-swap copy into the QSPI push buffer. */
 #if USE_FRAMEBUFFER
-extern TFT_eSprite *gfxSprite;
+  #if defined(CO5300_WAVESHARE)
+    #include <Arduino_GFX_Library.h>
+    class PsramCanvas : public Arduino_Canvas {
+    public:
+      PsramCanvas(int16_t w, int16_t h) : Arduino_Canvas(w, h, nullptr) {}
+      bool begin(int32_t speed = GFX_NOT_DEFINED) override {
+        (void)speed;
+        if (!_framebuffer) {
+          _framebuffer = (uint16_t *)ps_malloc((size_t)width() * height() * 2);
+        }
+        return _framebuffer != nullptr;
+      }
+      uint16_t *getPointer() { return _framebuffer; }
+      void setViewport(int16_t, int16_t, int16_t, int16_t, bool = true) {}
+      void setViewport(int16_t, int16_t, int16_t, int16_t) {}
+      void resetViewport() {}
+    };
+    extern PsramCanvas *gfxSprite;
+  #else
+    extern TFT_eSprite *gfxSprite;
+  #endif
 #endif
 
 /* 自定义场景（type = custom）的元素：由浏览器推送的紧凑字符串描述 */
@@ -50,11 +72,18 @@ struct AppState {
   uint8_t  snowman;      // snow：是否显示林间小屋（1 = 是）
   uint8_t  snowflakes;   // snow：雪花数量 20..140
   float    speed;        // 0.2..3.0
+  uint8_t  maskSide;     // 0 none · 1 top · 2 bottom · 3 left · 4 right · 5 all
+  uint8_t  maskPercent;  // 0..20, band thickness as percent of the screen dimension
+  uint8_t  scaleFill;    // 1 = 320 scene upscaled to the panel; 0 = native target
   uint8_t  customCount;
   uint8_t  customBgTop;      // 255 = 无渐变背景
   uint8_t  customBgBottom;
   CustomElement customEls[MAX_CUSTOM_ELEMENTS];
   char     custom[300];  // 原始 spec，持久化和 /api/status 返回用
+  char     bflyCfg[800]; // 呼吸蝴蝶全屏场景：99 项 float 配置 CSV（来自首页场景参数）
+  uint16_t bflySize;     // 首页「蝴蝶大小」；0 = 使用场景 / 元素自己的默认大小
+  uint8_t  elemCfgKind;  // 首页单元素场景参数：0 无 / 1 clay-fish / 2 particle-clock / 3 music-ring / 4 snowfall / 5 autumn-tree
+  char     elemCfg[520]; // 对应元素的 float 配置 CSV（顺序见 element_scene_cfg.h）
 };
 
 extern AppState app;
@@ -72,6 +101,11 @@ bool clockSynced();
 
 /* 场景是否已注册（供 HTTP API 校验 type） */
 bool sceneKnown(const char *type);
+
+/* 编译进固件的场景数量，以及按注册表顺序的 UID（越界返回 NULL）。
+   供设备端「中键轮播已保存配置的场景」使用。 */
+int sceneCount();
+const char *sceneIdAt(int index);
 
 /* 供独立场景文件（scene_*.cpp）使用的绘制 API，内部已处理镜像与亮度 */
 uint16_t sceneRGB(uint8_t r, uint8_t g, uint8_t b);

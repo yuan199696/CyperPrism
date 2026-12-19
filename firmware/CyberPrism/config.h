@@ -5,6 +5,27 @@
    库目录的 User_Setup.h 中（详见 README 的“编译不过怎么办”）。 */
 #define USER_SETUP_LOADED
 
+/* 2.16" 480x480 AMOLED（CO5300，QSPI）。由烧录面板自动打开/关闭。 */
+// #define CO5300_DRIVER
+/* 该板为 Waveshare ESP32-S3-Touch-AMOLED-2.16 时打开；H0216F002AMV0 保持关闭 */
+// #define CO5300_WAVESHARE
+
+/* CO5300 QSPI 接线（由烧录面板的 CO5300 AMOLED 驱动默认写入） */
+#define CO5300_PIN_SCLK 12
+#define CO5300_PIN_D0   11
+#define CO5300_PIN_D1   13
+#define CO5300_PIN_D2   14
+#define CO5300_PIN_D3   21
+#define CO5300_PIN_CS   10
+#define CO5300_PIN_RST   9
+
+/* 面板物理尺寸；场景逻辑仍是 SCR_W x SCR_H，居中显示 */
+#define AMOLED_PANEL_W 480
+#define AMOLED_PANEL_H 480
+#define AMOLED_OFFSET_X 80
+#define AMOLED_OFFSET_Y 80
+
+
 /* ==========================================================================
    CyberPrism — 用户配置
    --------------------------------------------------------------------------
@@ -71,6 +92,12 @@
   #else
     #define USE_FRAMEBUFFER 0
   #endif
+#endif
+
+/* CO5300 AMOLED 必须使用 PSRAM 帧缓冲（480x480x2 ≈ 460KB） */
+#if defined(CO5300_DRIVER)
+  #undef USE_FRAMEBUFFER
+  #define USE_FRAMEBUFFER 1
 #endif
 
 /* 帧缓冲模式下 ESP-IDF SPI 的数据频率（像素传输）；40MHz 最稳 */

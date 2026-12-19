@@ -29,6 +29,12 @@ const CPP_ENTRY_BY_KIND = {
   16: 'elCurve',
   17: 'elJellyfish',
   18: 'elTickRing',
+  19: 'elButterfly',
+  20: 'elClayFish',
+  21: 'elParticleClock',
+  22: 'elMusicRing',
+  23: 'elSnowfall',
+  24: 'elAutumnTree',
 };
 
 const DEFAULT_CPP_ARGS = ['x', 'y', 'size', 'color', 'tt', 'speed', 'phase', 'count'];

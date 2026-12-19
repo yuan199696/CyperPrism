@@ -333,6 +333,35 @@
   accent-color: var(--prism-cyan);
 }
 
+.sim-control select {
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid rgba(120, 225, 240, 0.24);
+  border-radius: 6px;
+  background: rgba(3, 16, 25, 0.7);
+  color: #dff7ff;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  outline: none;
+}
+
+.sim-control select:focus-visible {
+  border-color: var(--prism-cyan);
+}
+
+.sim-control-check {
+  gap: 6px;
+  cursor: pointer;
+  color: #dff7ff;
+}
+
+.sim-control-check input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--prism-cyan);
+}
+
 .sim-control b {
   min-width: 34px;
   font-family: var(--font-mono);

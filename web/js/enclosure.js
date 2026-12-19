@@ -5,6 +5,8 @@
  * server. This module only owns the interactive editor and the orbit preview.
  */
 
+import { openStlViewer, openAssemblyViewer } from './model-viewer.js';
+
 const BOARDS = [
   { id: 'esp32-s3-devkit', name: 'ESP32-S3-DevKitC-1', w: 63, d: 26, h: 8 },
   { id: 'esp32-s3-supermini', name: 'ESP32-S3 SuperMini', w: 22.5, d: 18, h: 6 },
@@ -67,7 +69,11 @@ const librarySpec = document.getElementById('encLibrarySpec');
 const libraryLegend = document.getElementById('encLibraryLegend');
 const libraryDownload = document.getElementById('encLibraryDownload');
 const libraryEdit = document.getElementById('encLibraryEdit');
+const libraryAssemble = document.getElementById('encLibraryAssemble');
+const libraryTip = document.getElementById('encLibraryTip');
 const libraryFiles = document.getElementById('encLibraryFiles');
+const specialPreview = document.getElementById('encSpecialPreview');
+const specialImage = document.getElementById('encSpecialImage');
 
 const editorCanvasWrap = canvas.closest('.enc-canvas-wrap');
 const editorPreviewEl = editorCanvasWrap?.parentElement;
@@ -784,15 +790,24 @@ function renderGenerated(design) {
   generatedEl.hidden = false;
   const files = design.files || [];
   dirEl.innerHTML = `已写入 <code>${design.dir || `enclosures/${design.id}`}/</code>`;
+  const colors = design.params?.colors || state.colors;
   downloadsEl.innerHTML =
     files
       .map((file) => {
         const size = (file.bounds?.size || []).map((v) => Math.round(v * 10) / 10).join(' × ');
         const bundle = file.file.endsWith('.3mf');
-        return `<a class="enc-download${bundle ? ' is-bundle' : ''}" href="${file.url}" download>
-          <span>${file.file}</span>
-          <small>${file.label}${size ? ` · ${size} mm` : ''}${bundle ? ' · 含分件颜色' : ''}</small>
-        </a>`;
+        const isStl = file.file.toLowerCase().endsWith('.stl');
+        const body = `<span>${file.file}</span><small>${file.label}${size ? ` · ${size} mm` : ''}${bundle ? ' · 含分件颜色' : ''}</small>`;
+        if (!isStl) {
+          return `<a class="enc-download${bundle ? ' is-bundle' : ''}" href="${file.url}" download>${body}</a>`;
+        }
+        const color = stlPreviewColor({ colors }, file);
+        return `<div class="enc-download-wrap">
+          <a class="enc-download" href="${file.url}" download>${body}</a>
+          <button class="enc-file-preview enc-download-preview" type="button" data-preview-url="${file.url}" data-preview-file="${file.file}" data-preview-label="${file.label}" data-preview-color="${color}" aria-label="3D 预览 ${file.file}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7Z"></path><path d="M4 8.5 12 13l8-4.5M12 13v7"></path></svg>3D 预览
+          </button>
+        </div>`;
       })
       .join('') +
     (design.readme
@@ -881,9 +896,9 @@ function libraryConfig(item) {
   };
 }
 
-function colorSwatch(colors) {
-  return ['base', 'screenFrame', 'prismHolder', 'lid']
-    .map((key) => `<i style="background:${colors[key]}"></i>`)
+function colorSwatch(colors, keys = ['base', 'screenFrame', 'prismHolder', 'lid']) {
+  return keys
+    .map((key) => `<i style="background:${colors[key] || '#222'}"></i>`)
     .join('');
 }
 
@@ -891,6 +906,16 @@ function renderLibraryCards() {
   libraryCards.innerHTML = libraryItems
     .map((item) => {
       const p = item.params;
+      const special = item.special === 'waveshare-216-tilt-dock';
+      if (special) {
+        return `<button class="enc-library-card is-special${item.id === selectedLibraryId ? ' is-active' : ''}" type="button" data-library-id="${item.id}">
+          <span class="enc-library-swatch">${colorSwatch(p.colors, ['base', 'shell', 'prismHolder', 'knob'])}</span>
+          <span class="enc-library-card-copy">
+            <strong>${item.preset.name}<em>DEVICE</em></strong>
+            <small>屏幕朝上 · 棱镜居中 · 五色</small>
+          </span>
+        </button>`;
+      }
       return `<button class="enc-library-card${item.id === selectedLibraryId ? ' is-active' : ''}" type="button" data-library-id="${item.id}">
         <span class="enc-library-swatch">${colorSwatch(p.colors)}</span>
         <span class="enc-library-card-copy">
@@ -904,6 +929,19 @@ function renderLibraryCards() {
   libraryBadge.textContent = String(libraryItems.length);
 }
 
+function stlPreviewColor(item, file) {
+  const colors = item.colors || item.params?.colors || {};
+  const key = file.key === 'prismHolder40' ? 'prismHolder' : file.key;
+  if (key && colors[key]) return colors[key];
+  const name = file.file || '';
+  if (name.startsWith('01-')) return colors.base || '#1b2733';
+  if (name.startsWith('02-')) return colors.shell || colors.screenFrame || '#ece7dc';
+  if (name.startsWith('03-')) return colors.prismHolder || '#14d7e6';
+  if (name.startsWith('04-')) return colors.rearCover || colors.lid || '#2e4c5a';
+  if (name.startsWith('05-')) return colors.sideCap || colors.knob || '#ff3d8b';
+  return colors.base || '#7effe0';
+}
+
 function selectLibrary(id) {
   const item = libraryItems.find((entry) => entry.id === id);
   if (!item) return;
@@ -913,34 +951,70 @@ function selectLibrary(id) {
   });
 
   const p = item.params;
+  const special = item.special === 'waveshare-216-tilt-dock';
   libraryName.textContent = item.preset.name;
   libraryDesc.textContent = item.preset.description;
-  librarySpec.innerHTML = [
-    `外壳 <b>${p.outer.w.toFixed(1)} × ${p.outer.d.toFixed(1)} × ${p.outer.h.toFixed(1)} mm</b>`,
-    `屏幕 <b>${p.screen.w} × ${p.screen.h} mm</b>`,
-    `棱镜 <b>${p.prism} mm</b>`,
-    `板卡 <b>${p.board.w} × ${p.board.d} mm</b>`,
-  ].join('');
-  libraryLegend.innerHTML = [
-    ['底座', p.colors.base],
-    ['屏幕压框', p.colors.screenFrame],
-    ['棱镜支架', p.colors.prismHolder],
-    ['底部盖板', p.colors.lid],
-  ]
-    .map(([label, color]) => `<span><i style="background:${color}"></i>${label}</span>`)
-    .join('');
+  libraryEdit.textContent = special ? '装配说明' : '二次编辑';
+  if (libraryAssemble) libraryAssemble.hidden = !special;
+  if (libraryTip) libraryTip.hidden = !special;
+  if (libraryCanvasHost) libraryCanvasHost.hidden = special;
+  if (specialPreview) specialPreview.hidden = !special;
+  if (special && specialImage) specialImage.src = item.preview;
+
+  if (special) {
+    librarySpec.innerHTML = [
+      `设备 <b>Waveshare ESP32-S3-Touch-AMOLED-2.16 · 46 × 46 × 22.5 mm</b>`,
+      `朝向 <b>屏幕朝上 · 棱镜位于显示区正上方</b>`,
+      `棱镜 <b>30 / 40 mm 四柱笼架</b>`,
+      `俯仰 <b>15°–55° 拨杆定位</b>`,
+      `配色 <b>5 色 · P3C / AMS</b>`,
+    ].join('');
+    libraryLegend.innerHTML = [
+      ['底座', p.colors.base],
+      ['设备托盘', p.colors.shell],
+      ['棱镜笼架', p.colors.prismHolder],
+      ['底盖', p.colors.rearCover],
+      ['侧盖', p.colors.sideCap],
+    ]
+      .map(([label, color]) => `<span><i style="background:${color}"></i>${label}</span>`)
+      .join('');
+  } else {
+    librarySpec.innerHTML = [
+      `外壳 <b>${p.outer.w.toFixed(1)} × ${p.outer.d.toFixed(1)} × ${p.outer.h.toFixed(1)} mm</b>`,
+      `屏幕 <b>${p.screen.w} × ${p.screen.h} mm</b>`,
+      `棱镜 <b>${p.prism} mm</b>`,
+      `板卡 <b>${p.board.w} × ${p.board.d} mm</b>`,
+    ].join('');
+    libraryLegend.innerHTML = [
+      ['底座', p.colors.base],
+      ['屏幕压框', p.colors.screenFrame],
+      ['棱镜支架', p.colors.prismHolder],
+      ['底部盖板', p.colors.lid],
+    ]
+      .map(([label, color]) => `<span><i style="background:${color}"></i>${label}</span>`)
+      .join('');
+  }
 
   const kit = item.files.find((file) => file.file.endsWith('.3mf'));
   const stl = item.files.find((file) => file.file.endsWith('.stl'));
   libraryDownload.href = kit?.url || stl?.url || '#';
   libraryDownload.textContent = kit ? '下载 3MF' : '下载 STL';
-  libraryFiles.innerHTML = item.files
-    .map((file) => {
-      const size = (file.bounds?.size || []).map((v) => Math.round(v * 10) / 10).join(' × ');
-      return `<a class="enc-library-file" href="${file.url}" download><strong>${file.file}</strong><small>${file.label}${size ? ` · ${size} mm` : ''}</small></a>`;
-    })
-    .join('') +
-    `<a class="enc-library-file" href="${item.readme}" download><strong>README.md</strong><small>打印参数 · 颜色清单 · 装配说明</small></a>`;
+  libraryFiles.innerHTML =
+    item.files
+      .map((file) => {
+        const size = (file.bounds?.size || []).map((v) => Math.round(v * 10) / 10).join(' × ');
+        const isStl = file.file.toLowerCase().endsWith('.stl');
+        const color = isStl ? stlPreviewColor(item, file) : '';
+        const main = `<a class="enc-library-file-main" href="${file.url}" download><strong>${file.file}</strong><small>${file.label}${size ? ` · ${size} mm` : ''}</small></a>`;
+        const preview = isStl
+          ? `<button class="enc-file-preview" type="button" data-preview-url="${file.url}" data-preview-file="${file.file}" data-preview-label="${file.label}" data-preview-color="${color}" aria-label="3D 预览 ${file.file}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7Z"></path><path d="M4 8.5 12 13l8-4.5M12 13v7"></path></svg>3D 预览</button>`
+          : '';
+        return `<div class="enc-library-file${isStl ? ' has-preview' : ''}">${main}${preview}</div>`;
+      })
+      .join('') +
+    `<div class="enc-library-file"><a class="enc-library-file-main" href="${item.readme}" download><strong>README.md</strong><small>打印参数 · 颜色清单 · 装配说明</small></a></div>`;
+
+  if (special) return;
 
   const cfg = libraryConfig(item);
   if (activeTab === 'library') {
@@ -981,6 +1055,10 @@ async function loadLibrary() {
 function editLibraryItem() {
   const item = libraryItems.find((entry) => entry.id === selectedLibraryId);
   if (!item) return;
+  if (item.special === 'waveshare-216-tilt-dock') {
+    window.open(item.readme, '_blank', 'noopener');
+    return;
+  }
   const p = item.params;
   const board = BOARDS.find((entry) => entry.id === p.boardId);
   const screen = SCREENS.find(
@@ -1151,6 +1229,42 @@ libraryCards?.addEventListener('click', (event) => {
   if (card) selectLibrary(card.dataset.libraryId);
 });
 libraryEdit?.addEventListener('click', editLibraryItem);
+libraryFiles?.addEventListener('click', (event) => {
+  const button = event.target.closest('.enc-file-preview');
+  if (!button) return;
+  openStlViewer({
+    url: button.dataset.previewUrl,
+    file: button.dataset.previewFile,
+    label: button.dataset.previewLabel,
+    color: button.dataset.previewColor,
+  });
+});
+downloadsEl?.addEventListener('click', (event) => {
+  const button = event.target.closest('.enc-file-preview');
+  if (!button) return;
+  openStlViewer({
+    url: button.dataset.previewUrl,
+    file: button.dataset.previewFile,
+    label: button.dataset.previewLabel,
+    color: button.dataset.previewColor,
+  });
+});
+libraryAssemble?.addEventListener('click', () => {
+  const item = libraryItems.find((entry) => entry.id === selectedLibraryId);
+  if (!item || item.special !== 'waveshare-216-tilt-dock') return;
+  const byName = (name) => item.files.find((file) => file.file === name)?.url;
+  openAssemblyViewer({
+    urls: {
+      base: byName('01-base.stl'),
+      shell: byName('02-device-shell.stl'),
+      holder30: byName('03-prism-holder.stl'),
+      holder40: byName('03-prism-holder-40mm.stl'),
+      cover: byName('04-rear-cover.stl'),
+      cap: byName('05-side-cap.stl'),
+    },
+    colors: item.colors,
+  });
+});
 resetViewBtn?.addEventListener('click', () => {
   previewConfig.view = { ...DEFAULT_VIEW };
   scheduleDraw();

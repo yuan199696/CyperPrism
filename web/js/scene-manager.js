@@ -270,6 +270,7 @@ export function createSceneManager({ toast, onCode, onChanged } = {}) {
   const editOverlay = document.getElementById('sceneEditOverlay');
   const editForm = document.getElementById('sceneEditForm');
   const editName = document.getElementById('sceneEditName');
+  const editSceneId = document.getElementById('sceneEditSceneId');
   const editCategory = document.getElementById('sceneEditCategory');
   const editCategoryPicker = document.getElementById('sceneEditCategoryPicker');
   const editCategoryAdd = document.getElementById('sceneEditCategoryAdd');
@@ -722,6 +723,7 @@ export function createSceneManager({ toast, onCode, onChanged } = {}) {
       (Array.isArray(scene.modules) ? scene.modules : []).map((mod) => mod.id)
     );
     editName.value = scene.name || '';
+    if (editSceneId) editSceneId.value = scene.sceneId || '';
     state.editCategories = categoriesOf(scene).filter((cat) => cat !== '自定义');
     if (!state.editCategories.length) state.editCategories = [DEFAULT_CATEGORIES[0]];
     if (editCategory) editCategory.value = '';
@@ -766,6 +768,12 @@ export function createSceneManager({ toast, onCode, onChanged } = {}) {
       editName?.focus();
       return;
     }
+    const sceneId = String(editSceneId?.value || '').trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9_-]{0,31}$/.test(sceneId)) {
+      notify('场景展示 ID 只能使用小写字母、数字、- 和 _，最多 32 位', 'error');
+      editSceneId?.focus();
+      return;
+    }
     const categories = state.editCategories
       .map((cat) => String(cat || '').replace(/[\r\n\t]/g, ' ').trim())
       .filter(Boolean)
@@ -789,7 +797,7 @@ export function createSceneManager({ toast, onCode, onChanged } = {}) {
     try {
       await api('/api/scenes/meta', {
         method: 'POST',
-        body: JSON.stringify({ id: scene.id, name, category, categories, tags, modules, order, builtin }),
+        body: JSON.stringify({ id: scene.id, sceneId, name, category, categories, tags, modules, order, builtin }),
       });
       notify(`已保存场景信息 · ${name}`, 'success');
       closeEdit();

@@ -2403,6 +2403,88 @@
   grid-column: 1 / -1;
 }
 
+/* 蝴蝶等参数较多的元素：分组标题 + 参考工程同款紧凑部件配色表 */
+.diy-el-grid .diy-el-section {
+  grid-column: 1 / -1;
+  margin-top: 3px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-soft, rgba(127, 127, 127, 0.18));
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  line-height: 1.35;
+}
+
+.diy-bfly-palette {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.diy-bfly-palette-head,
+.diy-bfly-part {
+  display: grid;
+  grid-template-columns: 40px 66px minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.diy-bfly-palette-head {
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 7px;
+  letter-spacing: 0.04em;
+  padding: 0 1px;
+}
+
+.diy-bfly-palette-head span:nth-child(3) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.diy-bfly-part-name {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  color: var(--foreground);
+  white-space: nowrap;
+}
+
+.diy-bfly-colors {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.diy-bfly-colors input[type="color"] {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 20px;
+  height: 26px;
+  padding: 2px;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.diy-bfly-part.is-solid .diy-bfly-colors input[type="color"]:nth-child(n + 2) {
+  opacity: 0.28;
+}
+
+.diy-bfly-part select {
+  width: 100%;
+  min-width: 0;
+}
+
+.diy-bfly-part select:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
 .diy-el-grid .diy-el-field.is-check {
   flex-direction: row;
   align-items: center;

@@ -15,8 +15,10 @@
  */
 
 #include "display_s3.h"
+#include "display_scale.h"
+#include "scenes/scene_gfx.h"
 
-#if USE_FRAMEBUFFER
+#if USE_FRAMEBUFFER && !defined(CO5300_DRIVER)
 
 #include <driver/spi_master.h>
 #include <driver/gpio.h>
@@ -35,9 +37,12 @@
 
 static spi_device_handle_t lcd = nullptr;
 TFT_eSprite sceneFb(&tft);
+TFT_eSprite scaleSource(&tft);
 TFT_eSprite *gfxSprite = nullptr;
 static bool fbReady = false;
 static bool spiReady = false;
+static bool scaleSourceReady = false;
+static bool scaleFillActive = false;
 static bool forceFull = true;
 static uint32_t prevHash[TILES_X * TILES_Y];
 
@@ -73,6 +78,32 @@ static void lcdData(const uint8_t *data, size_t len) {
   gpio_set_level((gpio_num_t)LCD_PIN_CS, 1);
 }
 
+static void applyS3Mask(uint16_t *buf, int ox, int oy, int w, int h) {
+  const uint8_t side = app.maskSide;
+  const int percent = app.maskPercent;
+  if (!side || percent <= 0) return;
+  const int topH = (SCR_H * percent + 50) / 100;
+  const int leftW = (SCR_W * percent + 50) / 100;
+  const bool top = (side == 1 || side == 5);
+  const bool bottom = (side == 2 || side == 5);
+  const bool left = (side == 3 || side == 5);
+  const bool right = (side == 4 || side == 5);
+  for (int row = 0; row < h; row++) {
+    const int py = oy + row;
+    uint16_t *dst = buf + (size_t)row * w;
+    if ((top && py < topH) || (bottom && py >= SCR_H - topH)) {
+      memset(dst, 0, (size_t)w * 2);
+    } else if (left || right) {
+      for (int x = 0; x < w; x++) {
+        const int px = ox + x;
+        if ((left && px < leftW) || (right && px >= SCR_W - leftW)) {
+          dst[x] = 0;
+        }
+      }
+    }
+  }
+}
+
 static void lcdSetWindow(int x0, int y0, int x1, int y1) {
   uint8_t caset[4] = {(uint8_t)(x0 >> 8), (uint8_t)x0, (uint8_t)(x1 >> 8), (uint8_t)x1};
   uint8_t raset[4] = {(uint8_t)(y0 >> 8), (uint8_t)y0, (uint8_t)(y1 >> 8), (uint8_t)y1};
@@ -83,12 +114,13 @@ static void lcdSetWindow(int x0, int y0, int x1, int y1) {
   lcdCmd(0x2C);
 }
 
-/* 推一块矩形：先拷贝到暂存区，再一次发送，避免逐行 SPI 事务 */
+/* Push one rectangle through the internal staging buffer. */
 static void pushRect(const uint16_t *fb, int x, int y, int w, int h) {
   if (w <= 0 || h <= 0) return;
   for (int row = 0; row < h; row++) {
     memcpy(stage + (size_t)row * w, fb + (size_t)(y + row) * SCR_W + x, (size_t)w * 2);
   }
+  applyS3Mask(stage, x, y, w, h);
   lcdSetWindow(x, y, x + w - 1, y + h - 1);
   lcdData((const uint8_t *)stage, (size_t)w * h * 2);
 }
@@ -124,10 +156,28 @@ bool displayS3CreateFramebuffer() {
     gfxSprite = &sceneFb;
     return false;
   }
+  scaleSource.setColorDepth(16);
+  scaleSourceReady = scaleSource.createSprite(DISPLAY_SCALE_SRC_W, DISPLAY_SCALE_SRC_H) != nullptr;
   gfxSprite = &sceneFb;
+  sceneSetRenderSize(SCR_W, SCR_H);
   fbReady = true;
   forceFull = true;
   return true;
+}
+
+void displayS3SetScaleFill(bool on) {
+  if (on == scaleFillActive) return;
+  if (on && !scaleSourceReady) return;
+  scaleFillActive = on;
+  if (!fbReady) return;
+  if (on) {
+    gfxSprite = &scaleSource;
+    sceneSetRenderSize(DISPLAY_SCALE_SRC_W, DISPLAY_SCALE_SRC_H);
+  } else {
+    gfxSprite = &sceneFb;
+    sceneSetRenderSize(SCR_W, SCR_H);
+  }
+  forceFull = true;
 }
 
 bool displayS3Begin() {
@@ -175,8 +225,15 @@ bool displayS3Active() { return spiReady; }
 
 void displayS3Present() {
   if (!spiReady) return;
-  const uint16_t *fb = (const uint16_t *)sceneFb.getPointer();
+  uint16_t *fb = (uint16_t *)sceneFb.getPointer();
   if (!fb) return;
+  if (scaleFillActive && scaleSourceReady) {
+    const uint16_t *src = (const uint16_t *)scaleSource.getPointer();
+    if (src) {
+      displayScaleNearest(src, DISPLAY_SCALE_SRC_W, DISPLAY_SCALE_SRC_H,
+                          fb, SCR_W, SCR_H);
+    }
+  }
 
   if (forceFull) {
     for (int y = 0; y < SCR_H; y += TILE_H) {

@@ -769,4 +769,5 @@ module.exports = {
   normaliseParams,
   // exported for tests / future tooling
   _Mesh: Mesh,
+  _zipStore: zipStore,
 };

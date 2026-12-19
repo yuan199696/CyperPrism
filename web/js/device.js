@@ -68,6 +68,7 @@ export class PrismDevice {
     this.status = null;
     this.pollTimer = null;
     this.failures = 0;
+    this.pollHold = 0;
     this.busy = false;
     this.onChange = () => {};
     this.onDrop = () => {};
@@ -97,6 +98,7 @@ export class PrismDevice {
     this.remember(this.base);
     this.online = true;
     this.failures = 0;
+    this.pollHold = 0;
     this.status = { ...ping, app: '—', type: '', fps: 0, brightness: 100 };
     this.setAuto(true);
     this.emit();
@@ -124,6 +126,7 @@ export class PrismDevice {
     this.stopPolling();
     const wasOnline = this.online;
     this.online = false;
+    this.pollHold = 0;
     this.status = null;
     this.failures = 0;
     this.emit();
@@ -132,22 +135,43 @@ export class PrismDevice {
 
   startPolling() {
     this.stopPolling();
+    // SD 上传等长耗时操作期间由 holdPolling() 暂停轮询：设备单连接处理上传时
+    // /api/status 会在整个上传期间超时，不能把“正在忙”误判成断开。
+    if (this.pollHold > 0) return;
+    // 状态轮询从 4s 放宽到 10s：设备是单循环渲染 + WebServer 架构，
+    // 每次 HTTP 处理都会占用动画帧预算；降低轮询频率可避免周期性掉帧，
+    // 推送 / 亮度 / 遮罩等操作后仍会立即 refresh()。
+    const POLL_MS = 10000;
     const loop = async () => {
-      if (!this.online) return;
+      if (!this.online || this.pollHold > 0) return;
       try {
         await this.refresh();
       } catch {
         /* refresh() 内部计数 */
       }
-      if (this.online) this.pollTimer = setTimeout(loop, 4000);
+      if (this.online && this.pollHold === 0) this.pollTimer = setTimeout(loop, POLL_MS);
     };
-    this.pollTimer = setTimeout(loop, 4000);
+    this.pollTimer = setTimeout(loop, POLL_MS);
   }
 
   stopPolling() {
     if (this.pollTimer) {
       clearTimeout(this.pollTimer);
       this.pollTimer = null;
+    }
+  }
+
+  /** 开始长耗时设备操作（如 SD 上传）：暂停在线轮询，期间的超时不判离线。 */
+  holdPolling() {
+    this.pollHold += 1;
+    this.stopPolling();
+  }
+
+  /** 结束长耗时操作：计数归零后恢复轮询。 */
+  releasePolling() {
+    if (this.pollHold > 0) this.pollHold -= 1;
+    if (this.pollHold === 0 && this.online && this.auto && !this.pollTimer) {
+      this.startPolling();
     }
   }
 
@@ -162,8 +186,9 @@ export class PrismDevice {
       return status;
     } catch (err) {
       this.failures += 1;
-      // 偶发丢包或设备忙碌不算断开；连续多次失败才判定离线
-      if (this.failures >= 5) this.disconnect('与棱镜的连接已断开');
+      // 偶发丢包或设备忙碌不算断开；连续多次失败才判定离线。
+      // 上传/闪存写入等 holdPolling 期间设备无暇响应，绝不能因此判离线。
+      if (this.failures >= 5 && this.pollHold === 0) this.disconnect('与棱镜的连接已断开');
       throw err;
     }
   }
@@ -229,6 +254,25 @@ export class PrismDevice {
       await fetch(url, { method: 'POST', mode: 'no-cors', cache: 'no-store' });
       return { ok: true, perf: Boolean(enabled), fallback: true };
     }
+  }
+
+  async setMask(side, percent) {
+    if (!this.online) return;
+    const s = Math.max(0, Math.min(5, Math.round(Number(side) || 0)));
+    const p = Math.max(0, Math.min(20, Math.round(Number(percent) || 0)));
+    const res = await request(`${this.base}/api/mask?side=${s}&percent=${p}`, { method: 'POST' }, 5000);
+    this.status = { ...(this.status || {}), maskSide: s, maskPercent: p };
+    this.emit();
+    return res;
+  }
+
+  async setScaleFill(enabled) {
+    if (!this.online) return;
+    const on = Boolean(enabled);
+    const res = await request(`${this.base}/api/scale?on=${on ? 1 : 0}`, { method: 'POST' }, 5000);
+    this.status = { ...(this.status || {}), scaleFill: on };
+    this.emit();
+    return res;
   }
 
   async setBrightness(value) {

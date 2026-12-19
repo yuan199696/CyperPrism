@@ -54,6 +54,53 @@ static uint8_t gPrevAccum = 255;
 static Star stars[MAX_STARS];
 static uint8_t gStarCount = 46;
 
+#if USE_FRAMEBUFFER
+#include <string.h>
+#define SNOW_CACHE_ROWS 258
+struct SnowBox {
+  int16_t x;
+  int16_t y;
+};
+static uint16_t *sCache = nullptr;
+static int sCacheW = 0;
+static int sCacheRows = 0;
+static bool sCacheValid = false;
+static uint16_t sCacheBg = 0, sCacheFg = 0, sCacheAccent = 0;
+static uint8_t sCacheBrightness = 0, sCacheStars = 0, sCacheAccum = 0;
+static SnowBox sOldBoxes[MAX_SNOWFLAKES];
+static uint8_t sOldCount = 0;
+
+static void snowCacheRestore(int lx, int ly, int lw, int lh) {
+  if (!sCacheValid || !sCache || !gfxSprite) return;
+  uint16_t *fb = (uint16_t *)gfxSprite->getPointer();
+  if (!fb) return;
+#if MIRROR_X
+  lx = SCR_W - lx - lw;
+#endif
+  const int tw = gfxSprite->width();
+  const int th = gfxSprite->height();
+  int x0 = (int)((long)lx * tw / SCR_W);
+  int x1 = (int)((long)(lx + lw) * tw / SCR_W);
+  int y0 = (int)((long)ly * th / SCR_H);
+  int y1 = (int)((long)(ly + lh) * th / SCR_H);
+  if (x0 < 0) x0 = 0;
+  if (x1 > tw) x1 = tw;
+  if (y0 < 0) y0 = 0;
+  if (y1 > sCacheRows) y1 = sCacheRows;
+  if (x1 <= x0 || y1 <= y0) return;
+  const size_t bytes = (size_t)(x1 - x0) * 2;
+  for (int y = y0; y < y1; y++) {
+    memcpy(fb + (uint32_t)y * tw + x0,
+           sCache + (uint32_t)y * tw + x0, bytes);
+  }
+}
+
+static void snowCacheInvalidate() {
+  sCacheValid = false;
+  sOldCount = 0;
+}
+#endif
+
 /* 远山 / 近山：用三角形拼山脊，再给山尖加雪 */
 static const int16_t peaksFar[][2] = {
   {-14, 210}, {34, 168}, {82, 202}, {134, 160},
@@ -162,6 +209,9 @@ void enterSnow() {
   gMaxAccum = (uint8_t)((uint32_t)app.snowAccum * GROUND_MAX_PX / 100);
   rebuildStars(app.stars);
   rebuildFlakes(app.snowflakes);
+#if USE_FRAMEBUFFER
+  snowCacheInvalidate();
+#endif
   sceneClear(sceneRGB(3, 6, 13));
 }
 
@@ -456,6 +506,13 @@ static void drawFlakes() {
                             sceneMix(c, sceneRGB(128, 162, 194), 0.4f));
     }
   }
+#if USE_FRAMEBUFFER
+  sOldCount = gFlakeCount;
+  for (int i = 0; i < gFlakeCount; i++) {
+    sOldBoxes[i].x = (int16_t)flakes[i].x;
+    sOldBoxes[i].y = (int16_t)flakes[i].y;
+  }
+#endif
 }
 
 /* ------------------------------ 雪地闪光 ------------------------------ */
@@ -479,10 +536,49 @@ static void drawSparks(uint32_t now) {
   }
 }
 
-/* ------------------------------ 主循环 ------------------------------ */
+#if USE_FRAMEBUFFER
+static bool snowCacheEnsure() {
+  if (!gfxSprite) return false;
+  uint16_t *fb = (uint16_t *)gfxSprite->getPointer();
+  if (!fb) return false;
+  const int tw = gfxSprite->width();
+  const int th = gfxSprite->height();
+  const int rows = (SNOW_CACHE_ROWS * th) / SCR_H;
+  if (!sCache || sCacheW != tw || sCacheRows != rows) {
+    if (sCache) free(sCache);
+    sCache = (uint16_t *)ps_malloc((size_t)tw * rows * 2);
+    sCacheW = sCache ? tw : 0;
+    sCacheRows = sCache ? rows : 0;
+    sCacheValid = false;
+    sOldCount = 0;
+  }
+  if (!sCache) return false;
+  const bool changed = !sCacheValid ||
+                       sCacheBg != app.bg || sCacheFg != app.fg ||
+                       sCacheAccent != app.accent || sCacheBrightness != app.brightness ||
+                       sCacheStars != app.stars || sCacheAccum != app.snowAccum;
+  if (changed) {
+    drawSky();
+    drawStars();
+    drawMoon();
+    drawMountains();
+    drawPines();
+    memcpy(sCache, fb, (size_t)tw * rows * 2);
+    sCacheBg = app.bg;
+    sCacheFg = app.fg;
+    sCacheAccent = app.accent;
+    sCacheBrightness = app.brightness;
+    sCacheStars = app.stars;
+    sCacheAccum = app.snowAccum;
+    sCacheValid = true;
+    sOldCount = 0;
+  }
+  return true;
+}
+#endif
 
+/* Main loop. */
 void renderSnow(uint32_t now, uint32_t dt) {
-  // 参数变化时重建对应数据
   if (app.snowflakes != gFlakeCount) rebuildFlakes(app.snowflakes);
   if (app.stars != gStarCount) rebuildStars(app.stars);
   if (app.snowAccum != gPrevAccum) {
@@ -493,11 +589,25 @@ void renderSnow(uint32_t now, uint32_t dt) {
 
   updateFlakes(now, dt);
 
-  // 积满自动清除
   if (app.snowClear && gMaxAccum > 0 && snowAverage() >= (uint32_t)(gMaxAccum * 85 / 100)) {
     memset(accum, 0, sizeof(accum));
   }
 
+#if USE_FRAMEBUFFER
+  if (snowCacheEnsure()) {
+    // Restore only pixels occupied by the previous frame particles and cabin smoke.
+    for (int i = 0; i < sOldCount; i++) {
+      snowCacheRestore(sOldBoxes[i].x - 6, sOldBoxes[i].y - 6, 13, 13);
+    }
+    const int gy = groundTop(CABIN_X) + 1;
+    snowCacheRestore(CABIN_X - 25, gy - CABIN_H - 45, 50, 55);
+    drawGround();
+    if (app.snowman) drawCabin(now);
+    drawFlakes();
+    drawSparks(now);
+    return;
+  }
+#endif
   drawSky();
   drawStars();
   drawMoon();

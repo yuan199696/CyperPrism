@@ -28,12 +28,49 @@ import {
   parseCustomSpec,
   parseCustomBackground,
   preloadCustomRuntime,
+  refreshCustomRuntimeCache,
   serializeCustomSpec,
 } from '/apps/_kit.js';
 import { runtimeParamDefaults } from './element-runtime.js';
 import { openElementStudio } from './element-studio.js';
+import { openAiCreative } from './ai-creative.js';
+import { BUTTERFLY_DEFAULTS, BUTTERFLY_PARTS, butterflyConfigValues } from '/apps/elements/creatures/butterfly.js';
+import {
+  DEFAULTS as CLAY_FISH_DEFAULTS,
+  CONTROLS as CLAY_FISH_CONTROLS,
+  configValues as clayFishConfigValues,
+} from '/apps/elements/creatures/clay-fish.js';
+import {
+  DEFAULTS as PARTICLE_CLOCK_DEFAULTS,
+  CONTROLS as PARTICLE_CLOCK_CONTROLS,
+  configValues as particleClockConfigValues,
+} from '/apps/elements/effects/particle-clock.js';
+import {
+  DEFAULTS as MUSIC_RING_DEFAULTS,
+  CONTROLS as MUSIC_RING_CONTROLS,
+  configValues as musicRingConfigValues,
+} from '/apps/elements/effects/music-ring.js';
+import {
+  DEFAULTS as SNOWFALL_DEFAULTS,
+  CONTROLS as SNOWFALL_CONTROLS,
+  configValues as snowfallConfigValues,
+} from '/apps/elements/effects/snowfall.js';
+import {
+  DEFAULTS as AUTUMN_TREE_DEFAULTS,
+  CONTROLS as AUTUMN_TREE_CONTROLS,
+  configValues as autumnTreeConfigValues,
+} from '/apps/elements/effects/autumn-tree.js';
 
 const CUSTOM_PRESET = '@bg,#000000,#000000;0,0,160,160,10,0,1.00,0.00,1,0;1,2,160,160,44,1,1.20,0.00,1,0;4,0,160,160,72,0,0.80,0.00,10,0;3,3,160,160,12,2,1.40,0.00,1,0';
+
+function bflySummary(el) {
+  const flapRaw = Number(el?.bflyFlapHz ?? BUTTERFLY_DEFAULTS.bflyFlapHz);
+  const flap = Number.isFinite(flapRaw) ? flapRaw : 1.05;
+  const particlesOn = el?.bflyParticles === undefined ? true : Number(el.bflyParticles) !== 0;
+  return particlesOn ? `${flap.toFixed(2)}Hz · 96 粒子池` : `${flap.toFixed(2)}Hz · 无粒子`;
+}
+
+/** 蝴蝶元素 -> C++ 扁平 float 配置由 butterfly.js 的 butterflyConfigValues 统一提供。 */
 
 const SCENE_UIDS = {
   aquarium: 'SCENEEeMxo8uE5y2P4hBG',
@@ -45,6 +82,7 @@ const SCENE_UIDS = {
   lissajous: 'SCENEVAKL0sWuPHNaMN3V',
   snow: 'SCENErv3MPfBj2phg18gn',
   linefish: 'SCENEl24HEbzIIXvDOKob',
+  butterfly: 'SCENEBflyHoloFull2026',
 };
 
 const BUILTIN_SCENES = [
@@ -56,6 +94,7 @@ const BUILTIN_SCENES = [
   { id: SCENE_UIDS.lissajous, sceneId: 'lissajous', name: '光绘利萨茹' },
   { id: SCENE_UIDS.snow, sceneId: 'snow', name: '冬雪' },
   { id: SCENE_UIDS.linefish, sceneId: 'linefish', name: '线条鱼' },
+  { id: SCENE_UIDS.butterfly, sceneId: 'butterfly', name: '呼吸蝴蝶' },
 ];
 
 const SCENE_SPEC_KEY = 'cyberprism.diy.sceneSpecs';
@@ -108,6 +147,12 @@ const ELEMENT_ICONS = {
   16: ICON_WRAP('<path d="M4 15c3-8 6 8 9 0s4-6 7 1"></path>'),
   17: ICON_WRAP('<path d="M5 12a7 7 0 0 1 14 0Z"></path><path d="M8 12c0 3 1 5 2 8M12 12v9M16 12c0 3-1 5-2 8"></path>'),
   18: ICON_WRAP('<circle cx="12" cy="12" r="7"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2M6.2 6.2l1.4 1.4M16.4 16.4l1.4 1.4M17.8 6.2l-1.4 1.4M7.6 16.4l-1.4 1.4"></path>'),
+  19: ICON_WRAP('<path d="M12 12c-1.5-4.8-5-7.4-8.2-5.7S2 14.2 12 12c-4.8 1.7-6.9 6.9-3.2 8.4 2.4 1 5.1-1.8 3.2-8.4Z"></path><path d="M12 12c1.5-4.8 5-7.4 8.2-5.7S22 14.2 12 12c4.8 1.7 6.9 6.9 3.2 8.4-2.4 1-5.1-1.8-3.2-8.4Z"></path><path d="M12 11v9M10.5 7.5 9 5M13.5 7.5 15 5"></path>'),
+  20: ICON_WRAP('<path d="M20 12c0 2.3-2.5 4.2-5.6 4.2-1.3 0-2.4-.3-3.3-.8L5 17l1.8-3.1C6.2 13 6 12.3 6 11.6 6 9.4 9.3 7 13 7c3.7 0 7 2.2 7 5Z"></path><circle cx="16.5" cy="10.8" r=".8" fill="currentColor" stroke="none"></circle><path d="M20 6.5v2M19 7.5h2"></path>'),
+  21: ICON_WRAP('<rect x="3" y="5" width="18" height="14" rx="4"></rect><path d="M8 9v6M8 12h2M12 9v6M12 12h2M16 9v6M16 12h2"></path>'),
+  22: ICON_WRAP('<circle cx="12" cy="12" r="5.2"></circle><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"></path>'),
+  23: ICON_WRAP('<circle cx="12" cy="6.3" r="2.7"></circle><path d="M9.4 8.8c-2 1.1-3.3 3.4-3.3 5.4 0 2.7 2.7 4.3 5.9 4.3s5.9-1.6 5.9-4.3c0-2-1.3-4.3-3.3-5.4"></path><path d="M4.2 8.8 7 10.4M19.8 8.8 17 10.4M10.7 5.6h2.6M11 4.1h2"></path><circle cx="11" cy="5.9" r=".45" fill="currentColor" stroke="none"></circle><circle cx="13" cy="5.9" r=".45" fill="currentColor" stroke="none"></circle><path d="M14.7 6.7 15.8 6.5M12 11.3v.02M12 13.8v.02"></path>'),
+  24: ICON_WRAP('<path d="M12 21v-7M12 14c-2.4-.2-4.1-1.1-5.3-2.9M12 16c2.3-.1 4.1-.9 5.4-2.4M12 10.5c-2-.6-3.5-2.2-3.8-4.5M12 10.5c2-.6 3.5-2.2 3.8-4.5"></path><path d="M12 4.2c1.9 1.1 3.2 2.8 3.4 5.1-2.1 1.1-4 1.1-6.8 0 .2-2.3 1.5-4 3.4-5.1Z"></path><path d="M8.9 17.8c2.4 1.3 5 1.3 7.5 0"></path>'),
 };
 
 let ELEMENT_GROUPS = buildPaletteGroups();
@@ -132,6 +177,12 @@ const ELEMENT_INFO = new Map([
   [16, { name: '光绘', hint: '利萨茹曲线' }],
   [17, { name: '水母', hint: '半透明伞盖与触须' }],
   [18, { name: '刻度环', hint: '脉冲环场景的旋转刻度环' }],
+  [19, { name: '蝴蝶', hint: '呼吸振翅 · 半透明全息薄膜蝴蝶' }],
+  [20, { name: '橡皮泥鱼群', hint: '圆胖分件软陶鱼群 · 四槽多巴胺配色' }],
+  [21, { name: '彩色粒子时钟', hint: '5×7 糖果珠子点阵 · 跳字炸成粒子' }],
+  [22, { name: '音频律动频谱环', hint: '64 条放射频谱光条 · 歌词 / 进度 · 模拟音乐' }],
+  [23, { name: '雪夜堆雪人', hint: '真实飘雪 · 搞怪雪人 · 6 款帽子/表情 · 按键 / IMU 互动' }],
+  [24, { name: '秋日落叶树', hint: '枫树 / 银杏 / 梧桐 / 白桦 · 随机落叶 · 摇一摇 / 倾斜互动' }],
 ]);
 
 const ADD_KINDS = [...ELEMENT_INFO.keys()].map((value) => ({ value, label: ELEMENT_INFO.get(value).name }));
@@ -219,6 +270,18 @@ function defaultElement(kind) {
       return { ...base, x: 140, y: 130, size: 28, count: 6, color: 1, motion: 0 };
     case 18:
       return { ...base, size: 70, count: 48, speed: 0.7, motion: 0 };
+    case 19:
+      return { ...base, x: 160, y: 158, size: 88, count: 64, speed: 1, motion: 0, ...BUTTERFLY_DEFAULTS };
+    case 20:
+      return { ...base, x: 160, y: 160, size: 160, motion: 0, speed: 1, ...CLAY_FISH_DEFAULTS };
+    case 21:
+      return { ...base, x: 160, y: 160, size: 160, motion: 0, speed: 1, ...PARTICLE_CLOCK_DEFAULTS };
+    case 22:
+      return { ...base, x: 160, y: 160, size: 160, motion: 0, speed: 1, ...MUSIC_RING_DEFAULTS };
+    case 23:
+      return { ...base, x: 160, y: 160, size: 160, motion: 0, speed: 1, ...SNOWFALL_DEFAULTS };
+    case 24:
+      return { ...base, x: 160, y: 160, size: 160, motion: 0, speed: 1, ...AUTUMN_TREE_DEFAULTS };
     default:
       return base;
   }
@@ -327,6 +390,42 @@ function fieldsFor(el) {
       numField('y', '高度 Y', 0, 319),
       numField('size', '大小', 4, 80),
       numField('speed', '游速', 0.2, 3, 0.1),
+    ];
+  }
+  if (kind >= 20 && kind <= 24) {
+    const controls = kind === 20
+      ? CLAY_FISH_CONTROLS
+      : (kind === 21 ? PARTICLE_CLOCK_CONTROLS
+        : (kind === 22 ? MUSIC_RING_CONTROLS
+          : (kind === 23 ? SNOWFALL_CONTROLS : AUTUMN_TREE_CONTROLS)));
+    // 复用共享控件声明（group 头 → DIY 的 section 头，由 elementFieldMarkup 适配）。
+    return [
+      { type: 'section', label: '位置与大小', width: 'full' },
+      x, y, numField('size', '元素范围', 16, 160),
+      ...controls.map((field) => (field.type === 'group' ? { ...field, type: 'section' } : field)),
+    ];
+  }
+  if (kind === 19) {
+    const section = (label) => ({ type: 'section', label, width: 'full' });
+    const withUnit = (field, unit) => ({ ...field, unit });
+    return [
+      section('位置与动画'),
+      x, y, numField('size', '大小', 16, 160), speed, phase,
+      section('振翅 · 呼吸 · 亮度'),
+      withUnit(numField('bflyFlapHz', '振翅频率', 0.2, 3, 0.05), 'Hz'),
+      withUnit(numField('bflyBreathS', '呼吸周期', 0.8, 12, 0.1), 's'),
+      numField('bflyAlpha', '翅膀透明', 0.05, 1, 0.05),
+      numField('bflyBright', '亮度', 40, 255, 1),
+      { ...checkField('bflyHalo', '翼缘辉光'), control: 'switch' },
+      section('发光粒子'),
+      { ...checkField('bflyParticles', '发光粒子'), control: 'switch' },
+      withUnit(numField('bflyPartRate', '粒子密度', 0, 80, 1), '/s'),
+      withUnit(numField('bflyPartLife', '粒子寿命', 0.2, 6, 0.1), 's'),
+      numField('bflyPartSize', '粒子尺寸', 0.4, 8, 0.05),
+      numField('bflyPartSpeed', '粒子初速', 0, 260, 1),
+      numField('bflyPartGlow', '粒子辉光', 0, 2, 0.05),
+      section('部件配色 · 单色 / 三停渐变'),
+      { type: 'butterfly-palette', key: '__butterflyPalette', width: 'full' },
     ];
   }
   const map = {
@@ -1100,6 +1199,39 @@ export function createDiy({ onPush, toast, onFlashScene, onScenePublished, onLib
   }
 
   function elementFieldMarkup(field, el) {
+    if (field.type === 'section' || field.type === 'group') {
+      return `<div class="diy-el-section">${esc(field.label)}</div>`;
+    }
+    if (field.type === 'butterfly-palette') {
+      const rows = BUTTERFLY_PARTS.map((part) => {
+        const prefix = part.field;
+        const mode = Number(el[`${prefix}Mode`] ?? part.defaultMode) === 1 ? 1 : 0;
+        let axis = Number(el[`${prefix}Axis`] ?? part.defaultAxis);
+        if (!part.axes.some((item) => item.value === axis)) axis = part.defaultAxis;
+        const modeOptions = [
+          { value: 0, label: '单色' },
+          { value: 1, label: '渐变' },
+        ].map((option) => `<option value="${option.value}"${mode === option.value ? ' selected' : ''}>${option.label}</option>`).join('');
+        const axisOptions = part.axes
+          .map((option) => `<option value="${option.value}"${axis === option.value ? ' selected' : ''}>${esc(option.label)}</option>`)
+          .join('');
+        const fixedAxis = part.axes.length <= 1;
+        const colors = [0, 1, 2].map((index) => {
+          const value = normalizeHexColor(el[`${prefix}C${index}`], part.colors[index]);
+          return `<input type="color" data-key="${prefix}C${index}" value="${esc(value)}" aria-label="${esc(part.label)}颜色 ${index + 1}" title="${esc(part.label)}颜色 ${index + 1}">`;
+        }).join('');
+        return `<div class="diy-bfly-part${mode === 0 ? ' is-solid' : ''}" data-bfly-part="${esc(part.key)}">
+          <span class="diy-bfly-part-name">${esc(part.label)}</span>
+          <select class="diy-bfly-mode" data-key="${prefix}Mode" aria-label="${esc(part.label)}模式">${modeOptions}</select>
+          <span class="diy-bfly-colors">${colors}</span>
+          <select class="diy-bfly-axis" data-key="${prefix}Axis" data-fixed="${fixedAxis ? '1' : '0'}" aria-label="${esc(part.label)}渐变轴"${fixedAxis || mode === 0 ? ' disabled' : ''}${fixedAxis ? ' title="触角固定从根到尖"' : ''}>${axisOptions}</select>
+        </div>`;
+      }).join('');
+      return `<div class="diy-bfly-palette" data-bfly-palette>
+        <div class="diy-bfly-palette-head"><span>部件</span><span>模式</span><span>颜色</span><span>渐变轴</span></div>
+        ${rows}
+      </div>`;
+    }
     const classes = ['diy-el-field'];
     if (field.width === 'full') classes.push('is-full');
     if (field.control) classes.push(`is-${field.control}`);
@@ -1167,6 +1299,38 @@ export function createDiy({ onPush, toast, onFlashScene, onScenePublished, onLib
         ? ` · ${el.lineMode === 'solid' ? '单色' : '渐变'}${el.randomSize ? ' · 随机大小' : ''}`
         : '';
       return `${fishPackLabel(el)}${lineMode}${el.random ? ' · 随机游动' : ''}`;
+    }
+    if (kind === 19) return bflySummary(el);
+    if (kind === 20) {
+      const count = Math.max(1, Math.min(10, Number(el.cfCount) || 5));
+      return `${count} 条 · 橡皮泥鱼群`;
+    }
+    if (kind === 21) {
+      return Number(el.ckRealtime ?? 1) !== 0 ? '系统时间 · 粒子时钟' : '10:24 起走 · 粒子时钟';
+    }
+    if (kind === 22) {
+      const titles = ['夜航鲸', '薄荷汽水', '星尘列车'];
+      const idx = Math.max(0, Math.min(2, Math.round(Number(el.mrTrack) || 0)));
+      return `${titles[idx]} · 模拟频谱`;
+    }
+    if (kind === 23) {
+      const build = Math.max(0, Math.min(100, Math.round(Number(el.snBuild ?? 100))));
+      if (build <= 0) return '空雪地 · 飘雪';
+      if (build >= 100) {
+        const hats = ['经典礼帽', '针织毛线帽', '圣诞帽', '毛绒护耳帽', '小水桶', '巫师尖帽'];
+        const moods = ['经典微笑', '憨憨吐舌', '眨眼搞怪', '惊讶呆萌'];
+        const hatOn = Number(el.snHat ?? 1) !== 0;
+        const hatIdx = Math.max(0, Math.min(5, Math.round(Number(el.snHatType ?? 1) || 0)));
+        const moodIdx = Math.max(0, Math.min(3, Math.round(Number(el.snMood ?? 1) || 0)));
+        return `雪人堆好了 · ${hatOn ? hats[hatIdx] : '雪帽'} · ${moods[moodIdx]}`;
+      }
+      return `堆雪人 ${build}% · 飘雪`;
+    }
+    if (kind === 24) {
+      const species = ['枫树', '银杏', '梧桐', '白桦'];
+      const idx = Math.max(0, Math.min(3, Math.round(Number(el.atSpecies) || 0)));
+      const leaves = Math.max(20, Math.min(160, Math.round(Number(el.atLeaves) || 70)));
+      return `${species[idx]} · ${leaves} 片落叶`;
     }
     const color = COLOR_OPTIONS.find((item) => Number(item.value) === Number(el.color))?.label || '主色';
     const count = Number(el.count) > 1 ? ` ×${el.count}` : '';
@@ -1493,6 +1657,7 @@ export function createDiy({ onPush, toast, onFlashScene, onScenePublished, onLib
       return '0';
     };
 
+    let bflyOrdinal = 0;
     elements.forEach((el, index) => {
       const shapeId = Number(el.shape);
       const isFish = shapeId === 5;
@@ -1633,6 +1798,43 @@ export function createDiy({ onPush, toast, onFlashScene, onScenePublished, onLib
       } else if (shapeId === 18) {
         const elementCount = Math.max(3, Math.min(64, Number(el.count) || 12));
         out.push(`${pad}elTickRing(x, y, size, c, tt, ${speed}f, ${phase}f, ${elementCount});`);
+      } else if (shapeId === 19) {
+        const bflyCfg = butterflyConfigValues(el);
+        const bflyCfgText = bflyCfg.map((value) => `${Number(value).toFixed(3)}f`).join(', ');
+        out.push(`${pad}// 蝴蝶配置：振翅 / 呼吸 / 透明 / 亮度 / 翼缘辉光 / 发光粒子 + 8 部件配色`);
+        out.push(`${pad}const float bflyCfg[${bflyCfg.length}] = { ${bflyCfgText} };`);
+        out.push(`${pad}elButterfly(x, y, size, c, tt, ${speed}f, ${phase}f, bflyCfg, ${bflyOrdinal});`);
+        bflyOrdinal += 1;
+      } else if (shapeId === 20) {
+        const fishCfg = clayFishConfigValues(el);
+        const fishCfgText = fishCfg.map((value) => `${Number(value).toFixed(3)}f`).join(', ');
+        out.push(`${pad}// 橡皮泥鱼群配置：数量 / 大小 / 游速 / 亮度 / 鱼食 / IMU / 镜像 + 四槽配色`);
+        out.push(`${pad}const float clayFishCfg[${fishCfg.length}] = { ${fishCfgText} };`);
+        out.push(`${pad}elClayFish(x, y, size, tt, ${speed}f, ${phase}f, clayFishCfg);`);
+      } else if (shapeId === 21) {
+        const clockCfg = particleClockConfigValues(el);
+        const clockCfgText = clockCfg.map((value) => `${Number(value).toFixed(3)}f`).join(', ');
+        out.push(`${pad}// 粒子时钟配置：亮度 / 重力 / 留存 / 系统时间 / 镜像`);
+        out.push(`${pad}const float particleClockCfg[${clockCfg.length}] = { ${clockCfgText} };`);
+        out.push(`${pad}elParticleClock(x, y, size, tt, ${speed}f, ${phase}f, particleClockCfg);`);
+      } else if (shapeId === 22) {
+        const ringCfg = musicRingConfigValues(el);
+        const ringCfgText = ringCfg.map((value) => `${Number(value).toFixed(3)}f`).join(', ');
+        out.push(`${pad}// 音乐频谱环配置：亮度 / 响应 / 半径 / 歌词 / 镜像 / 曲目 / 歌名·状态·序号开关 / 歌词效果·渐变`);
+        out.push(`${pad}const float musicRingCfg[${ringCfg.length}] = { ${ringCfgText} };`);
+        out.push(`${pad}elMusicRing(x, y, size, tt, ${speed}f, ${phase}f, musicRingCfg, ${ringCfg.length});`);
+      } else if (shapeId === 23) {
+        const snowCfg = snowfallConfigValues(el);
+        const snowCfgText = snowCfg.map((value) => `${Number(value).toFixed(3)}f`).join(', ');
+        out.push(`${pad}// 雪夜堆雪人配置：雪量/大小/速度/风/积雪/堆雪人/雪人大小/戴帽/围巾/星芒/亮度/背景/镜像/帽型/帽色/表情/围巾色`);
+        out.push(`${pad}const float snowfallCfg[${snowCfg.length}] = { ${snowCfgText} };`);
+        out.push(`${pad}elSnowfall(x, y, size, tt, ${speed}f, ${phase}f, snowfallCfg);`);
+      } else if (shapeId === 24) {
+        const treeCfg = autumnTreeConfigValues(el);
+        const treeCfgText = treeCfg.map((value) => `${Number(value).toFixed(3)}f`).join(', ');
+        out.push(`${pad}// 秋日落叶树配置：树种/树大小/落叶密度/叶大小/落速/风/铺地/亮度/背景/IMU/镜像`);
+        out.push(`${pad}const float autumnTreeCfg[${treeCfg.length}] = { ${treeCfgText} };`);
+        out.push(`${pad}elAutumnTree(x, y, size, tt, ${speed}f, ${phase}f, autumnTreeCfg);`);
       } else {
         out.push(`${pad}// 自定义元素类型 ${shapeId}：当前固件暂无对应绘制实现`);
       }
@@ -1838,6 +2040,7 @@ export function createDiy({ onPush, toast, onFlashScene, onScenePublished, onLib
               <span>点击或拖拽添加</span>
             </div>
             <div class="diy-palette-tools">
+              <button class="diy-link-btn diy-ai-btn" id="diyAiCreative" type="button">AI创意</button>
               <button class="diy-link-btn" id="diyManageElements" type="button">管理元素</button>
               <button class="diy-link-btn" id="diyElementStudio" type="button">元素工坊</button>
               <button class="diy-link-btn" id="diyCoCreateElements" type="button">共创元素库</button>
@@ -2080,6 +2283,12 @@ export function createDiy({ onPush, toast, onFlashScene, onScenePublished, onLib
       });
     });
     $('#diyCoCreateElements')?.addEventListener('click', () => openElementManager({ remoteOnly: true }));
+    $('#diyAiCreative')?.addEventListener('click', () => {
+      openAiCreative({
+        notify: toastSafe,
+        onImported: () => syncElementLibraryUi(),
+      });
+    });
     $('#diyImportFile')?.addEventListener('change', async (event) => {
       const file = event.target.files?.[0];
       event.target.value = '';
@@ -2239,6 +2448,22 @@ export function createDiy({ onPush, toast, onFlashScene, onScenePublished, onLib
         }
       } else {
         el[key] = Number(input.value) || 0;
+      }
+      if (key.startsWith('bfly')) {
+        const partRow = input.closest('.diy-bfly-part');
+        if (partRow && /(Mode|Axis)$/.test(key)) {
+          const prefix = key.replace(/(Mode|Axis)$/, '');
+          const mode = Number(el[`${prefix}Mode`] ?? 0) === 1 ? 1 : 0;
+          partRow.classList.toggle('is-solid', mode === 0);
+          const axisSel = partRow.querySelector('.diy-bfly-axis');
+          if (axisSel && axisSel.dataset.fixed !== '1') axisSel.disabled = mode === 0;
+        }
+        const summaryEl = row?.querySelector('.diy-el-toggle i');
+        if (summaryEl) summaryEl.textContent = elementSummary(el);
+      } else {
+        // 新元素的摘要（如「堆雪人 35%」）也随参数即时刷新；旧元素同样受益。
+        const summaryEl = row?.querySelector('.diy-el-toggle i');
+        if (summaryEl) summaryEl.textContent = elementSummary(el);
       }
       refreshSceneCode();
     });
@@ -3056,6 +3281,9 @@ export function createDiy({ onPush, toast, onFlashScene, onScenePublished, onLib
   /* ---------------------------- element manager ---------------------------- */
 
   function syncElementLibraryUi() {
+    // 覆盖重生成会复用同一 JS 路径；清掉旧模块缓存并按新版本重新加载，
+    // 让当前页面里已经放置的元素也能立即表现新版本。
+    refreshCustomRuntimeCache();
     ELEMENT_GROUPS = buildPaletteGroups();
     if (overlay && !overlay.hidden) renderInfo();
   }
@@ -3874,4 +4102,3 @@ export function createDiy({ onPush, toast, onFlashScene, onScenePublished, onLib
     },
   };
 }
-

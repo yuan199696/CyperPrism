@@ -27,6 +27,8 @@ const { collectSources, importSources } = require('./element-package-server.js')
 const { refreshMetadata, importRemoteElement, readImportedRecords, recordImported, checkImportedUpdates } = require('./remote-elements.js');
 const { refreshSceneMetadata, importRemoteScene, readSceneImportedRecords, recordSceneImported, removeImportedScene, checkSceneImportedUpdates } = require('./remote-scenes.js');
 const { ENCLOSURES_DIR, createDesign, listDesigns, listLibrary } = require('./enclosure-generator.js');
+const { listWaveshareLibrary } = require('./waveshare-216-enclosure.js');
+const { handleAiApi } = require('./ai-creative-server.js');
 const SCENE_REGISTRY = path.join(SCENES_DIR, 'registry.cpp');
 const TOOLS_DIR = path.join(PROJECT, '.tools');
 const CLI_DIR = path.join(TOOLS_DIR, 'arduino-cli');
@@ -354,6 +356,18 @@ const FLASH_SERIES_GROUPS = [
         ],
         defaultPsram: 'opi',
       }),
+      seriesEntry('waveshare_amoled216', 'Waveshare AMOLED 2.16 (CO5300)', 'esp32s3', {
+        group: 'ESP32-S',
+        psramOptions: [
+          psramOption('opi', '8MB PSRAM (OPI, 16MB Flash)', 'FlashSize=16M,PSRAM=opi,PartitionScheme=huge_app,CDCOnBoot=cdc', true),
+        ],
+        defaultPsram: 'opi',
+        coreVersion: '3.3.12',
+        minCore: '3.3.12',
+        pins: { mosi: 4, sclk: 38, cs: 12, dc: 39, rst: 39 },
+        pinsNote: 'CO5300 QSPI: SCLK 38 / D0 4 / D1 5 / D2 6 / D3 7 / CS 12 / RST 39',
+        note: '2.16 inch 480x480 AMOLED; scenes render 320x320 centered; CO5300 driver selected automatically.',
+      }),
       seriesEntry('esp32s2', 'ESP32-S2', 'esp32s2', {
         group: 'ESP32-S',
         psramOptions: [
@@ -520,6 +534,7 @@ function moduleDefaults(id = 'esp32s3', psramId = '') {
 /** 分辨率与驱动解耦：任何驱动都可以选任意分辨率 */
 const FLASH_RESOLUTIONS = [
   { id: '320x320', label: '320×320（1.54″ IPS）', width: 320, height: 320 },
+  { id: '480x480', label: '480×480（2.16″ AMOLED）', width: 480, height: 480 },
   { id: '320x480', label: '320×480（3.5″ / 4.0″）', width: 320, height: 480 },
   { id: '480x320', label: '480×320（3.5″ 横屏）', width: 480, height: 320 },
   { id: '240x320', label: '240×320（2.4″ / 2.8″）', width: 240, height: 320 },
@@ -530,6 +545,7 @@ const FLASH_RESOLUTIONS = [
 ];
 
 const DISPLAY_DRIVER_PRESETS = [
+  { id: 'co5300', name: 'CO5300 AMOLED（QSPI）', macro: 'CO5300_DRIVER' },
   { id: 'st7796', name: 'ST7796', macro: 'ST7796_DRIVER' },
   { id: 'ili9341', name: 'ILI9341', macro: 'ILI9341_DRIVER' },
   { id: 'st7789', name: 'ST7789', macro: 'ST7789_DRIVER' },
@@ -542,6 +558,7 @@ const DISPLAY_DRIVERS = DISPLAY_DRIVER_PRESETS.map((driver) => driver.macro.repl
 
 /** 旧版「显示驱动 / 分辨率」字段兼容 */
 const LEGACY_DISPLAY_IDS = {
+  co5300: ['co5300', '480x480'],
   st7796: ['st7796', '320x320'],
   st7796_480: ['st7796', '320x480'],
   ili9341: ['ili9341', '240x320'],
@@ -560,8 +577,12 @@ function resolveDisplay(driverId, resolutionId, legacyId) {
     driver = DISPLAY_DRIVER_PRESETS.find((item) => item.id === legacyDriver);
     if (!resolution) resolution = FLASH_RESOLUTIONS.find((item) => item.id === legacyResolution);
   }
-  if (!driver) driver = DISPLAY_DRIVER_PRESETS[0];
+  if (!driver) driver = DISPLAY_DRIVER_PRESETS.find((item) => item.id === 'st7796') || DISPLAY_DRIVER_PRESETS[0];
   if (!resolution) resolution = FLASH_RESOLUTIONS.find((item) => item.id === '320x320') || FLASH_RESOLUTIONS[0];
+  // CO5300 是固定的 480x480 AMOLED 面板，避免选错分辨率导致只画一角。
+  if (driver.id === 'co5300') {
+    resolution = FLASH_RESOLUTIONS.find((item) => item.id === '480x480') || resolution;
+  }
   return {
     driver: driver.id,
     driverName: driver.name,
@@ -903,7 +924,9 @@ const SCENE_UID_BY_ID = {
   lissajous: 'SCENEVAKL0sWuPHNaMN3V',
   snow: 'SCENErv3MPfBj2phg18gn',
   linefish: 'SCENEl24HEbzIIXvDOKob',
+  butterfly: 'SCENEBflyHoloFull2026',
   'my-scene': 'SCENEZuBXsTdE83rRVGuX',
+  'prism-core': 'SCENEPrismCore3D2026X',
 };
 const SCENE_ID_BY_UID = Object.fromEntries(Object.entries(SCENE_UID_BY_ID).map(([id, uid]) => [uid, id]));
 
@@ -917,6 +940,8 @@ const SCENE_META = {
   [SCENE_UID_BY_ID.lissajous]: { sceneId: 'lissajous', name: '光绘利萨茹', category: '几何', tags: ['几何', '光绘'] },
   [SCENE_UID_BY_ID.snow]: { sceneId: 'snow', name: '冬雪', category: '动态', tags: ['雪', '冬'] },
   [SCENE_UID_BY_ID.linefish]: { sceneId: 'linefish', name: '线条鱼', category: '动态', tags: ['鱼', '线条', '霓虹'] },
+  [SCENE_UID_BY_ID.butterfly]: { sceneId: 'butterfly', name: '呼吸蝴蝶', category: '动态', tags: ['蝴蝶', '全息', 'IMU', '粒子'] },
+  [SCENE_UID_BY_ID['prism-core']]: { sceneId: 'prism-core', name: '棱镜核心', category: '3D', tags: ['3D', '棱镜', '晶体', '科幻'] },
 };
 
 /** 同时兼容旧场景 ID 和新的场景 UID；内部统一转换为 UID。 */
@@ -957,7 +982,7 @@ function findSceneSourcePath(uid) {
 const SCENE_TRASH_DIR = path.join(FIRMWARE_DIR, '.scene-trash');
 const SCENE_STATE_FILE = path.join(FIRMWARE_DIR, '.scene-state.json');
 const SCENE_CATEGORY_FILE = path.join(FIRMWARE_DIR, '.scene-categories.json');
-const DEFAULT_SCENE_CATEGORIES = ['动态', '几何', '时间', '文字', '自定义', '实验'];
+const DEFAULT_SCENE_CATEGORIES = ['3D', '动态', '几何', '时间', '文字', '自定义', '实验'];
 const SCENE_MAX_TAGS = 8;
 const SCENE_TAG_MAX_LEN = 16;
 const SCENE_MAX_CATEGORIES = 3;
@@ -1246,6 +1271,17 @@ function readSceneFileMeta(filePath, fallback) {
   return meta;
 }
 
+/** 场景展示 ID 以 state 为准，同时同步 C++ 场景头注释，保持导出/源码信息一致。 */
+function writeSceneSourceDisplayId(uid, sceneId) {
+  const filePath = findSceneSourcePath(uid);
+  if (!filePath) return;
+  const source = fs.readFileSync(filePath, 'utf8');
+  const pattern = /^(\s*(?:\*\s*)?@scene-id:\s*)[^\r\n]*/m;
+  if (!pattern.test(source)) return;
+  const updated = source.replace(pattern, `$1${sceneId}`);
+  if (updated !== source) fs.writeFileSync(filePath, updated, 'utf8');
+}
+
 function sceneUidBase(uid) {
   return `Scene${uid}`;
 }
@@ -1253,6 +1289,7 @@ function sceneUidBase(uid) {
 /* 场景默认排序（升序，数字越小越靠前）；用于初始顺序和首页应用排序。 */
 const SCENE_DEFAULT_ORDER = {
   aquarium: 10,
+  'prism-core': 15,
   rain: 20,
   starfield: 30,
   rings: 40,
@@ -1261,6 +1298,7 @@ const SCENE_DEFAULT_ORDER = {
   lissajous: 70,
   snow: 80,
   linefish: 90,
+  butterfly: 95,
   custom: 100,
 };
 
@@ -1302,7 +1340,10 @@ function listScenes() {
     const meta = readSceneFileMeta(sourcePath || path.join(SCENES_DIR, `${uid}.cpp`), fallback);
     const entry = state[uid] || {};
     const hidden = Boolean(entry.deletedAt);
-    const sceneId = meta.sceneId || defaults?.sceneId || sceneDisplayId(uid);
+    const storedSceneId = String(entry.sceneId || '').trim().toLowerCase();
+    const sceneId = /^[a-z0-9][a-z0-9_-]{0,31}$/.test(storedSceneId)
+      ? storedSceneId
+      : (meta.sceneId || defaults?.sceneId || sceneDisplayId(uid));
     const name = entry.name ? String(entry.name) : meta.name;
     const categories = sceneCategoriesOf(state, uid, meta.categories?.length ? meta.categories : (meta.category || fallback.category));
     const category = categories[0] || '自定义';
@@ -1311,7 +1352,7 @@ function listScenes() {
     const orderValue = Number(entry.order);
     const order = Number.isFinite(orderValue)
       ? orderValue
-      : (defaults ? defaultSceneOrder(sceneId, index) : nextImplicitOrder++);
+      : (defaults ? defaultSceneOrder(defaults.sceneId, index) : nextImplicitOrder++);
     const builtin = defaults
       ? (entry.builtin === undefined ? true : Boolean(entry.builtin))
       : false;
@@ -1333,7 +1374,7 @@ function listScenes() {
       imported: Boolean(entry.imported),
       hidden,
       modified: Boolean(
-        entry.name || entry.category || entry.categories || entry.tags !== undefined || entry.modules !== undefined || entry.order !== undefined || entry.builtin !== undefined || hidden
+        entry.name || entry.category || entry.categories || entry.tags !== undefined || entry.modules !== undefined || entry.order !== undefined || entry.builtin !== undefined || entry.sceneId !== undefined || hidden
       ),
       deletedAt: Number(entry.deletedAt) || 0,
       defaultName: defaults ? defaults.name : '',
@@ -2160,6 +2201,13 @@ async function handleSceneMeta(req, res) {
     }
     const name = String(body.name ?? scene.name).replace(/[\r\n\t]/g, ' ').trim().slice(0, 40);
     if (!name) throw Object.assign(new Error('场景名称不能为空'), { status: 400 });
+    let sceneId = scene.sceneId;
+    if (body.sceneId !== undefined) {
+      sceneId = String(body.sceneId || '').trim().toLowerCase();
+      if (!/^[a-z0-9][a-z0-9_-]{0,31}$/.test(sceneId)) {
+        throw Object.assign(new Error('场景展示 ID 只能使用小写字母、数字、- 和 _，最多 32 位'), { status: 400 });
+      }
+    }
     let categories;
     if (body.categories !== undefined) {
       categories = sanitizeSceneCategories(body.categories);
@@ -2188,6 +2236,16 @@ async function handleSceneMeta(req, res) {
 
     const state = loadSceneState();
     const entry = { ...(state[id] || {}), name, category, categories, tags, modules, order };
+    if (body.sceneId !== undefined) {
+      if (sceneId !== scene.sceneId) {
+        try {
+          writeSceneSourceDisplayId(id, sceneId);
+        } catch (err) {
+          throw Object.assign(new Error(`更新场景展示 ID 失败：${err.message}`), { status: 500 });
+        }
+      }
+      entry.sceneId = sceneId;
+    }
     if (body.builtin !== undefined) {
       if (!scene.native) {
         if (Boolean(body.builtin)) {
@@ -2337,7 +2395,9 @@ function parseDefaults() {
   const width = num('SCR_W', 320);
   const height = num('SCR_H', 320);
   const driverName = DISPLAY_DRIVERS.find((name) => has(`${name}_DRIVER`)) || 'ST7796';
-  const driverInfo = DISPLAY_DRIVER_PRESETS.find((d) => d.macro === `${driverName}_DRIVER`) || DISPLAY_DRIVER_PRESETS[0];
+  const driverInfo = DISPLAY_DRIVER_PRESETS.find((d) => d.macro === `${driverName}_DRIVER`)
+    || DISPLAY_DRIVER_PRESETS.find((d) => d.id === 'st7796')
+    || DISPLAY_DRIVER_PRESETS[0];
   const resolutionInfo = FLASH_RESOLUTIONS.find((r) => r.width === width && r.height === height)
     || FLASH_RESOLUTIONS.find((r) => r.id === '320x320')
     || FLASH_RESOLUTIONS[0];
@@ -2427,6 +2487,7 @@ async function getStatus(moduleId = 'esp32s3', coreVersion = '', psramId = '', m
       required: selected.minCore,
     },
     library: { installed: false, version: '' },
+    gfxLibrary: { installed: false, version: '', required: '1.7.0' },
     toolsReady: false,
     defaults: parseDefaults(),
     urls: getToolUrls(selected, mirror),
@@ -2480,9 +2541,25 @@ async function getStatus(moduleId = 'esp32s3', coreVersion = '', psramId = '', m
       result.library.installed = true;
       result.library.version = found.library?.version || found.version || '';
     }
+    const gfx = libraries.find((entry) => {
+      const name = String(entry?.library?.name || entry?.name || '').toLowerCase();
+      return name === 'gfx library for arduino';
+    });
+    if (gfx) {
+      result.gfxLibrary.installed = true;
+      result.gfxLibrary.version = gfx.library?.version || gfx.version || '';
+    }
   }
 
-  result.toolsReady = result.cli.installed && result.core.installed && result.library.installed;
+  const coreReady = result.core.installed
+    && (!selected.minCore || compareVersions(normalizeCoreVersion(result.core.version), selected.minCore) >= 0);
+  const gfxReady = !result.gfxLibrary.installed
+    ? false
+    : compareVersions(normalizeCoreVersion(result.gfxLibrary.version), '1.7.0') >= 0;
+  result.gfxLibrary.required = '1.7.0';
+  result.gfxLibrary.ready = gfxReady;
+  result.toolsReady = result.cli.installed && coreReady && result.library.installed
+    && (selected.id !== 'waveshare_amoled216' || gfxReady);
   return result;
 }
 
@@ -3204,6 +3281,7 @@ function getToolUrls(board = resolveModule('esp32s3'), mirror = false) {
     coreIndex: coreIndexFor(board, mirror),
     coreName: board.core.name,
     lib: 'https://github.com/Bodmer/TFT_eSPI/archive/refs/heads/master.zip',
+    gfx: "https://github.com/moononournation/Arduino_GFX/archive/refs/tags/v1.7.0.zip",
   };
 }
 
@@ -3217,9 +3295,14 @@ function getToolCommands(board = resolveModule('esp32s3'), version = '', mirror 
   }
   const coreVersion = coreVersionFor(board, version, mirror);
   const coreRef = coreVersion ? `${board.core.id}@${coreVersion}` : board.core.id;
-  const core = `# 需要先把 arduino-cli 加入 PATH\narduino-cli core update-index --additional-urls ${urls.coreIndex}\narduino-cli core install ${coreRef} --additional-urls ${urls.coreIndex}`;
+  let core = `# 需要先把 arduino-cli 加入 PATH\narduino-cli core update-index --additional-urls ${urls.coreIndex}\narduino-cli core install ${coreRef} --additional-urls ${urls.coreIndex}`;
+  if (mirror && board.core.id === 'esp32:esp32') {
+    const officialVersion = String(version || board.core.version || '').replace(/-cn$/i, '');
+    core += `\n# 国内源失败时手动回退官方源：\narduino-cli core install ${board.core.id}@${officialVersion} --additional-urls ${ESP32_INDEX}`;
+  }
   const lib = '# 需要先把 arduino-cli 加入 PATH\narduino-cli lib install TFT_eSPI';
-  return { cli, core, lib };
+  const gfx = '# 需要先把 arduino-cli 加入 PATH\narduino-cli lib install "GFX Library for Arduino@1.7.0"'
+  return { cli, core, lib, gfx };
 }
 
 function downloadFile(url, dest, job, redirects = 0) {
@@ -3351,6 +3434,29 @@ async function installCliStep(job, force = false) {
 
 async function installCoreStep(job, boardId = 'nodemcu', version = '', mirror = false) {
   const board = resolveModule(boardId);
+  if (mirror && board.core.id === 'esp32:esp32') {
+    try {
+      return await installCoreAttempt(job, boardId, version, true);
+    } catch (err) {
+      if (job.cancelled || /任务已停止|已取消/.test(String(err.message || ''))) throw err;
+      logJob(job, `[镜像] 国内源失败：${err.message}`);
+      logJob(job, '[镜像] 自动回退官方源重试…');
+      job.stage = '国内镜像失败，回退官方源';
+      try {
+        const result = await installCoreAttempt(job, boardId, version, false);
+        logJob(job, '[镜像] 官方源回退成功');
+        return result;
+      } catch (fallbackErr) {
+        if (job.cancelled || /任务已停止|已取消/.test(String(fallbackErr.message || ''))) throw fallbackErr;
+        throw new Error(`国内镜像和官方源均安装失败：${fallbackErr.message}`);
+      }
+    }
+  }
+  return installCoreAttempt(job, boardId, version, mirror);
+}
+
+async function installCoreAttempt(job, boardId = 'nodemcu', version = '', mirror = false) {
+  const board = resolveModule(boardId);
   const core = board.core;
   const cli = findCli();
   if (!cli) throw new Error('尚未安装 arduino-cli，请先安装 arduino-cli');
@@ -3395,6 +3501,15 @@ async function installCoreStep(job, boardId = 'nodemcu', version = '', mirror = 
   return status.core;
 }
 
+async function installGfxLibStep(job) {
+  const cli = findCli();
+  if (!cli) throw new Error('尚未安装 arduino-cli，请先安装 arduino-cli');
+  logJob(job, '[下载] GFX Library for Arduino 1.7.0（Waveshare AMOLED 必需）');
+  job.stage = '安装 GFX Library for Arduino';
+  await runStep(job, cli, ['lib', 'install', 'GFX Library for Arduino@1.7.0']);
+  invalidateToolProbe();
+}
+
 async function installLibStep(job, boardId = 'nodemcu') {
   const cli = findCli();
   if (!cli) throw new Error('尚未安装 arduino-cli，请先安装 arduino-cli');
@@ -3403,7 +3518,9 @@ async function installLibStep(job, boardId = 'nodemcu') {
   if (localZip) {
     logJob(job, `[本地缓存] TFT_eSPI: ${localZip}`);
     try {
-      return await localLibJob(job, localZip, boardId);
+      const lib = await localLibJob(job, localZip, boardId);
+      if (boardId === 'waveshare_amoled216') await installGfxLibStep(job);
+      return lib;
     } catch (err) {
       logJob(job, `[本地缓存] TFT_eSPI 安装失败：${err.message}，改用网络下载`);
     }
@@ -3417,6 +3534,7 @@ async function installLibStep(job, boardId = 'nodemcu') {
   const status = await getStatus(boardId);
   if (!status.library.installed) throw new Error('TFT_eSPI 安装后仍未检测到，请查看日志');
   logJob(job, `[工具链] TFT_eSPI ${status.library.version}`);
+  if (boardId === 'waveshare_amoled216') await installGfxLibStep(job);
   return status.library;
 }
 
@@ -3577,6 +3695,25 @@ async function localLibJob(job, filePath, boardId = 'nodemcu') {
   return status.library;
 }
 
+async function localGfxLibJob(job, filePath, boardId = 'waveshare_amoled216') {
+  const cli = findCli();
+  if (!cli) throw new Error('请先安装 arduino-cli，再进行 GFX Library 本地安装');
+  if (!path.basename(filePath).toLowerCase().endsWith('.zip')) {
+    throw new Error('GFX Library 本地安装请选择库的 .zip 文件');
+  }
+  const stat = fs.statSync(filePath);
+  logJob(job, `[本地] GFX Library 文件：${filePath}（${(stat.size / 1048576).toFixed(2)} MB）`);
+  job.stage = '安装本地 GFX Library';
+  await runStep(job, cli, ['lib', 'install', '--zip-path', filePath], {
+    env: { ARDUINO_LIBRARY_ENABLE_UNSAFE_INSTALL: 'true' },
+  });
+  invalidateToolProbe();
+  const status = await getStatus(boardId);
+  if (!status.gfxLibrary.installed) throw new Error('本地 GFX Library 安装后仍未检测到');
+  logJob(job, `[工具链] GFX Library ${status.gfxLibrary.version}`);
+  return status.gfxLibrary;
+}
+
 async function localCoreJob(job, filePath, boardId = 'nodemcu', mirror = false) {
   const board = resolveModule(boardId);
   const core = board.core;
@@ -3651,6 +3788,7 @@ async function localToolJob(job, type, filePath, boardId = 'nodemcu', mirror = f
   if (type === 'cli') await localCliJob(job, filePath);
   else if (type === 'core') await localCoreJob(job, filePath, boardId, mirror);
   else if (type === 'lib') await localLibJob(job, filePath, boardId);
+  else if (type === 'gfx') await localGfxLibJob(job, filePath, boardId);
   else throw new Error('未知工具类型');
   job.result = { tool: type, installed: true, board: boardId };
 }
@@ -4012,7 +4150,13 @@ function sanitizeConfig(input = {}, requirePort = false) {
   }
 
   const { series: board, psram } = resolveModuleSelection(input.module || input.board, input.psram || input.memory);
-  const display = resolveDisplay(input.driver, input.resolution, input.display);
+  const isWaveshareAmoled = board.id === 'waveshare_amoled216';
+  let display = resolveDisplay(input.driver, input.resolution, input.display);
+  if (isWaveshareAmoled) display = resolveDisplay('co5300', '480x480');
+  if (display.driver === 'co5300') {
+    if (board.chip !== 'ESP32-S3') throw new Error('CO5300 AMOLED 仅支持 ESP32-S3');
+    if (psram.id === 'none') throw new Error('CO5300 AMOLED 需要 ESP32-S3 + PSRAM（480×480 帧缓冲约 460KB）');
+  }
   const sceneCatalog = flashSceneCatalog();
   if (!sceneCatalog.length) throw new Error('未找到可编译的场景');
   const allSceneIds = sceneCatalog.map((scene) => scene.id);
@@ -4038,22 +4182,24 @@ function sanitizeConfig(input = {}, requirePort = false) {
     rst: noRst ? -1 : clampInt(input.pins?.rst, 0, maxPin, pinDefault.rst),
   };
   const isReserved = (pin) => rule.reserved.some(([lo, hi]) => pin >= lo && pin <= hi);
-  for (const [name, pin] of Object.entries(pins)) {
-    if (pin === -1) continue;
-    if (isReserved(pin)) {
-      throw new Error(`GPIO${pin} 不能用于 ${name.toUpperCase()}（${board.label} 的保留引脚：${rule.note}）`);
+  if (display.driver !== 'co5300') {
+    for (const [name, pin] of Object.entries(pins)) {
+      if (pin === -1) continue;
+      if (isReserved(pin)) {
+        throw new Error(`GPIO${pin} 不能用于 ${name.toUpperCase()}（${board.label} 的保留引脚：${rule.note}）`);
+      }
     }
+    const activePins = Object.values(pins).filter((pin) => pin >= 0);
+    if (new Set(activePins).size !== activePins.length) throw new Error('引脚不能重复');
   }
-  const activePins = Object.values(pins).filter((pin) => pin >= 0);
-  if (new Set(activePins).size !== activePins.length) throw new Error('引脚不能重复');
 
   const spi = [10000000, 20000000, 27000000, 40000000, 80000000].includes(Number(input.spi))
     ? Number(input.spi)
-    : 27000000;
+    : (board.id === 'waveshare_amoled216' ? 80000000
+       : (display.driver === 'co5300' ? 40000000 : 27000000));
 
   return {
-    ssid,
-    password,
+    ssid,    password,
     port,
     module: board.id,
     moduleLabel: board.label,
@@ -4074,9 +4220,11 @@ function sanitizeConfig(input = {}, requirePort = false) {
     displayName: display.displayName,
     width: display.width,
     height: display.height,
-    rotation: clampInt(input.rotation, 0, 3, 0),
+    rotation: (clampInt(input.rotation, 0, 3, 0) + ((board.id === 'waveshare_amoled216' && input.mirror === undefined) ? 2 : 0)) & 3,
     yOffset: clampInt(input.yOffset, 0, 480, 0),
-    mirror: input.mirror === false ? 0 : 1,
+    mirror: (board.id === 'waveshare_amoled216' && input.mirror === undefined)
+      ? 1
+      : (input.mirror === false ? 0 : 1),
     noRst,
     fps: clampInt(input.fps, 1, 30, 12),
     brightness: clampInt(input.brightness, 10, 100, 100),
@@ -4092,8 +4240,16 @@ function generateConfig(cfg) {
   let content = fs.readFileSync(path.join(FIRMWARE_DIR, 'config.h'), 'utf8');
   content = setDefine(content, 'WIFI_SSID', cString(cfg.ssid));
   content = setDefine(content, 'WIFI_PASS', cString(cfg.password));
-  content = setDefine(content, 'SCR_W', cfg.width);
-  content = setDefine(content, 'SCR_H', cfg.height);
+  const isCo5300 = cfg.driverMacro === 'CO5300_DRIVER';
+  // CO5300 面板是 480x480，但现有场景按 320x320 绘制；保持逻辑分辨率 320 并居中。
+  content = setDefine(content, 'SCR_W', isCo5300 ? 320 : cfg.width);
+  content = setDefine(content, 'SCR_H', isCo5300 ? 320 : cfg.height);
+  if (isCo5300) {
+    content = setDefine(content, 'AMOLED_PANEL_W', cfg.width);
+    content = setDefine(content, 'AMOLED_PANEL_H', cfg.height);
+    content = setDefine(content, 'AMOLED_OFFSET_X', Math.max(0, Math.floor((cfg.width - 320) / 2)));
+    content = setDefine(content, 'AMOLED_OFFSET_Y', Math.max(0, Math.floor((cfg.height - 320) / 2)));
+  }
   content = setDefine(content, 'SCREEN_ROTATION', cfg.rotation);
   content = setDefine(content, 'MIRROR_X', cfg.mirror);
   content = setDefine(content, 'DEFAULT_FPS', cfg.fps);
@@ -4106,7 +4262,20 @@ function generateConfig(cfg) {
   for (const driver of DISPLAY_DRIVERS) {
     content = setDefine(content, `${driver}_DRIVER`, '', cfg.driverMacro === `${driver}_DRIVER`);
   }
-  content = setDefine(content, 'TFT_RGB_ORDER', '1', cfg.colorOrder === 'rgb');
+  if (cfg.driverMacro === 'CO5300_DRIVER') {
+    const isWaveshare = cfg.module === 'waveshare_amoled216';
+    // TFT_eSPI 仍参与编译（场景 API 依赖它），用 ST7796 作为编译兜底。
+    content = setDefine(content, 'ST7796_DRIVER', '', true);
+    content = setDefine(content, 'CO5300_WAVESHARE', '', isWaveshare);
+    content = setDefine(content, 'CO5300_PIN_SCLK', isWaveshare ? 38 : 12);
+    content = setDefine(content, 'CO5300_PIN_D0', isWaveshare ? 4 : 11);
+    content = setDefine(content, 'CO5300_PIN_D1', isWaveshare ? 5 : 13);
+    content = setDefine(content, 'CO5300_PIN_D2', isWaveshare ? 6 : 14);
+    content = setDefine(content, 'CO5300_PIN_D3', isWaveshare ? 7 : 21);
+    content = setDefine(content, 'CO5300_PIN_CS', isWaveshare ? 12 : 10);
+    content = setDefine(content, 'CO5300_PIN_RST', isWaveshare ? 39 : 9);
+  }
+  content = setDefine(content, 'TFT_RGB_ORDER', '1', isCo5300 || cfg.colorOrder === 'rgb');
   content = setDefine(content, 'TFT_INVERSION_ON', '', cfg.inversion);
   content = setDefine(content, 'TFT_INVERSION_OFF', '', !cfg.inversion);
   content = setDefine(content, 'SPI_FREQUENCY', cfg.spi);
@@ -4172,6 +4341,9 @@ async function flashJob(job, cfg, upload) {
   if (!status.core.installed || !status.library.installed) {
     throw new Error(`${board.core.name} 或 TFT_eSPI 未安装，请先安装工具链`);
   }
+  if (board.id === 'waveshare_amoled216' && !status.gfxLibrary.ready) {
+    throw new Error('Waveshare AMOLED 需要 GFX Library for Arduino 1.7.0，请先安装工具链');
+  }
   if (board.minCore && status.core.version && compareVersions(normalizeCoreVersion(status.core.version), board.minCore) < 0) {
     throw new Error(`「${board.label}」需要 ${board.core.name} ≥ ${board.minCore}，当前安装的是 ${status.core.version}；请在“ESP32 核心版本”里选择 ${board.minCore} 或更新版本后重新安装工具链`);
   }
@@ -4183,6 +4355,8 @@ async function flashJob(job, cfg, upload) {
   // TFT_eSPI 库自身也要用这份 config.h，否则库会按自带的 ILI9341/NodeMCU 默认配置编译，
   // 导致驱动、引脚与 sketch 不一致（典型现象：只有背光、无画面）。
   const setupPath = path.join(BUILD_DIR, 'config.h').replace(/\\/g, '/');
+  const cppExtraFlags = `-DTFT_ESPI_USER_SETUP_PATH="${setupPath}"`
+    + (cfg.module === 'waveshare_amoled216' ? ' -DESP32QSPI_MAX_PIXELS_AT_ONCE=8192' : '');
   await runStep(job, cli, [
     'compile',
     '--fqbn',
@@ -4190,7 +4364,7 @@ async function flashJob(job, cfg, upload) {
     '--output-dir',
     OUT_DIR,
     '--build-property',
-    `compiler.cpp.extra_flags=-DTFT_ESPI_USER_SETUP_PATH="${setupPath}"`,
+    `compiler.cpp.extra_flags=${cppExtraFlags}`,
     BUILD_DIR,
   ]);
 
@@ -4376,23 +4550,24 @@ async function handleFlashApi(req, res, pathname) {
 
     if (pathname === '/api/flash/tool/install' && req.method === 'POST') {
       const body = await readJSON(req);
-      const type = ['cli', 'core', 'lib'].includes(body.type) ? body.type : '';
+      const type = ['cli', 'core', 'lib', 'gfx'].includes(body.type) ? body.type : '';
       const boardId = resolveModule(body.module || body.board).id;
       const board = resolveModule(boardId);
-      if (!type) return sendJSON(res, 400, { ok: false, error: '工具类型必须是 cli / core / lib' });
+      if (!type) return sendJSON(res, 400, { ok: false, error: '工具类型必须是 cli / core / lib / gfx' });
       if (type !== 'cli' && !findCli()) {
-        return sendJSON(res, 400, { ok: false, error: '请先安装 arduino-cli，再安装开发板核心或 TFT_eSPI' });
+        return sendJSON(res, 400, { ok: false, error: '请先安装 arduino-cli，再安装开发板核心、TFT_eSPI 或 GFX Library' });
       }
       const job = createJob(`tool-${type}`);
       runJob(job, async (j) => {
         if (type === 'cli') await installCliStep(j, true);
         else if (type === 'core') await installCoreStep(j, board.id, body.version, body.mirror === true);
-        else await installLibStep(j, board.id);
+        else if (type === 'lib') await installLibStep(j, board.id);
+        else await installGfxLibStep(j);
         const status = await getStatus(board.id, '', '', body.mirror === true);
         j.result = {
           tool: type,
           board: board.id,
-          installed: type === 'cli' ? status.cli.installed : type === 'core' ? status.core.installed : status.library.installed,
+          installed: type === 'cli' ? status.cli.installed : type === 'core' ? status.core.installed : type === 'gfx' ? status.gfxLibrary.installed : status.library.installed,
         };
       });
       return sendJSON(res, 200, { ok: true, jobId: job.id });
@@ -4401,12 +4576,12 @@ async function handleFlashApi(req, res, pathname) {
     if (pathname === '/api/flash/tool/local' && req.method === 'POST') {
       if (activeJob) return sendJSON(res, 409, { ok: false, error: '已有任务正在运行，请等待完成' });
       const url = new URL(req.url, 'http://localhost');
-      const type = ['cli', 'core', 'lib'].includes(url.searchParams.get('type')) ? url.searchParams.get('type') : '';
+      const type = ['cli', 'core', 'lib', 'gfx'].includes(url.searchParams.get('type')) ? url.searchParams.get('type') : '';
       const boardId = resolveModule(url.searchParams.get('module') || url.searchParams.get('board')).id;
       const board = resolveModule(boardId);
-      if (!type) return sendJSON(res, 400, { ok: false, error: '工具类型必须是 cli / core / lib' });
+      if (!type) return sendJSON(res, 400, { ok: false, error: '工具类型必须是 cli / core / lib / gfx' });
       if (type !== 'cli' && !findCli()) {
-        return sendJSON(res, 400, { ok: false, error: '请先安装 arduino-cli，再安装开发板核心或 TFT_eSPI' });
+        return sendJSON(res, 400, { ok: false, error: '请先安装 arduino-cli，再安装开发板核心、TFT_eSPI 或 GFX Library' });
       }
 
       let safeName = path.basename(String(url.searchParams.get('filename') || 'upload.bin'))
@@ -4630,6 +4805,12 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname.startsWith('/api/flash/')) {
     handleFlashApi(req, res, pathname);
+    return;
+  }
+
+  if (pathname === '/api/ai' || pathname.startsWith('/api/ai/')) {
+    if (!requireLocal(req, res)) return;
+    await handleAiApi(req, res, pathname);
     return;
   }
 
@@ -4857,7 +5038,7 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/api/enclosures/library' && (req.method === 'GET' || req.method === 'HEAD')) {
     if (!requireLocal(req, res)) return;
     try {
-      sendJSON(res, 200, { ok: true, presets: listLibrary() });
+      sendJSON(res, 200, { ok: true, presets: [...listWaveshareLibrary(), ...listLibrary()] });
     } catch (err) {
       sendJSON(res, 500, { ok: false, error: err.message || '读取内置外壳库失败' });
     }

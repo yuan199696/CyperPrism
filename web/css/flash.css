@@ -131,6 +131,14 @@ body.is-locked {
   line-height: 1.5;
 }
 
+.flash-amoled-note {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border-soft));
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--primary) 5%, var(--card));
+}
+
 
 .flash-section .flash-note {
   margin-top: 9px;
@@ -745,6 +753,29 @@ body.is-locked {
 .flash-switch input:focus-visible + .track {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+
+.flash-mirror-select {
+  cursor: default;
+}
+
+.flash-switch[hidden] {
+  display: none;
+}
+
+.flash-mirror-select select {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 11.5px;
+  outline: none;
+}
+
+.flash-mirror-select select:focus {
+  border-color: var(--ring);
 }
 
 .flash-psram-wrap {

@@ -17,6 +17,10 @@ import { createTutorial } from './tutorial.js';
 import { createDiy } from './diy.js';
 import { createSceneManager } from './scene-manager.js';
 import { migrateLegacyElementIds } from './element-library.js';
+import { butterflyConfigValues } from '/apps/elements/creatures/butterfly.js';
+import { clampButterflySize, BUTTERFLY_SIZE_DEFAULT } from '/apps/elements/creatures/butterfly-scene.js';
+import { elementScenePayload } from '/apps/elements/element-scene-config.js';
+import { renderMusicSdPanel } from './music-sd.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -26,6 +30,8 @@ const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
 }[ch]));
 const SAVED_KEY = 'cyberprism.saved';
 const THEME_KEY = 'cyberprism.theme';
+const MASK_KEY = 'cyberprism.mask';
+const SCALE_KEY = 'cyberprism.scalefill';
 
 // 这些场景元素密集、每帧变化区域大；限制推屏帧率可避免 ST7796 帧缓冲刷屏时的快速闪烁。
 const DISPLAY_FPS_CAPPED = new Set(['peach-cats', 'summer-beach', 'ginkgo-cats']);
@@ -108,6 +114,7 @@ function appSearchText(app) {
     app.tagline,
     app.id,
     app.category,
+    sceneForApp(app)?.sceneId,
     ...appTags(app),
     ...appModules(app).map((mod) => `${mod.label || ''} ${mod.id || ''}`.trim()),
   ]
@@ -125,6 +132,7 @@ async function loadSceneMeta() {
     list.forEach((scene) => {
       if (scene && scene.id) {
         SCENE_META.set(scene.id, {
+          sceneId: scene.sceneId || '',
           name: scene.name || scene.id,
           tags: Array.isArray(scene.tags) ? scene.tags : [],
           modules: Array.isArray(scene.modules) ? scene.modules : [],
@@ -140,6 +148,39 @@ async function loadSceneMeta() {
 
 const device = new PrismDevice();
 let framePerf = null;
+
+function readMaskState() {
+  try {
+    const raw = localStorage.getItem(MASK_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      return {
+        side: Math.max(0, Math.min(5, Math.round(Number(data.side) || 0))),
+        percent: Math.max(0, Math.min(20, Math.round(Number(data.percent) || 0))),
+        stored: true,
+      };
+    }
+  } catch {
+    /* 忽略损坏的本地设置 */
+  }
+  return { side: 0, percent: 4, stored: false };
+}
+
+let maskState = readMaskState();
+let maskPending = false;
+let maskPushVersion = 0;
+
+function readScaleFillState() {
+  try {
+    const raw = localStorage.getItem(SCALE_KEY);
+    if (raw !== null) return { on: raw === '1', stored: true };
+  } catch {
+    /* 忽略损坏的本地设置 */
+  }
+  return { on: false, stored: false };
+}
+
+let scaleFillState = readScaleFillState();
 
 /* ------------------------- device connect guide line ------------------------- */
 
@@ -309,7 +350,8 @@ function debounce(fn, wait) {
 
 function formatValue(value, control) {
   const step = Number(control.step) || 1;
-  const n = step < 1 ? Number(value).toFixed(1) : String(Math.round(Number(value)));
+  const decimals = step < 0.1 ? 2 : (step < 1 ? 1 : 0);
+  const n = decimals > 0 ? Number(value).toFixed(decimals) : String(Math.round(Number(value)));
   return n + (control.suffix || '');
 }
 
@@ -799,7 +841,7 @@ function cardMarkup(app) {
   const scene = sceneForApp(app);
   const displayName = appDisplayName(app);
   const sceneBadge = app.sceneType === 'custom' || app.sceneId
-    ? (app.sceneId || scene?.sceneId || '')
+    ? (scene?.sceneId || app.sceneId || '')
     : '';
   const badgeText = sceneBadge || app.badge;
   return `
@@ -927,6 +969,7 @@ function updateFilterCounts() {
   const apps = visibleApps();
   const counts = {
     all: apps.length,
+    '3D': apps.filter((a) => a.category === '3D').length,
     motion: apps.filter((a) => a.category === 'motion').length,
     text: apps.filter((a) => a.category === 'text').length,
     system: apps.filter((a) => a.category === 'system').length,
@@ -942,7 +985,7 @@ function updateFilterCounts() {
   layoutFilterChips();
 }
 
-const FIXED_CATEGORIES = new Set(['all', 'motion', 'text', 'system', 'mine']);
+const FIXED_CATEGORIES = new Set(['all', '3D', 'motion', 'text', 'system', 'mine']);
 
 /** 应用里自定义的分类（motion/text/system 之外）会动态出现在筛选条里。 */
 function customCategories(apps = visibleApps()) {
@@ -1123,6 +1166,77 @@ function renderComposer() {
     const row = document.createElement('div');
     row.className = 'control';
     const target = (control.group && groupBodies.get(control.group)) || list;
+    if (control.type === 'butterfly-palette') {
+      row.className = 'control control--bfly-palette';
+      const wrap = document.createElement('div');
+      wrap.className = 'bfly-palette';
+      const head = document.createElement('div');
+      head.className = 'bfly-palette-head';
+      head.innerHTML = '<span>部件</span><span>模式</span><span>颜色</span><span>渐变轴</span>';
+      wrap.appendChild(head);
+      for (const part of control.parts || []) {
+        const prefix = part.field;
+        const modeKey = `${prefix}Mode`;
+        const axisKey = `${prefix}Axis`;
+        let mode = Number(draft[modeKey] ?? part.defaultMode) === 1 ? 1 : 0;
+        let axis = Number(draft[axisKey] ?? part.defaultAxis);
+        if (!part.axes.some((item) => item.value === axis)) axis = part.defaultAxis;
+        const fixedAxis = part.axes.length <= 1;
+        const partRow = document.createElement('div');
+        partRow.className = `bfly-palette-row${mode === 0 ? ' is-solid' : ''}`;
+
+        const name = document.createElement('span');
+        name.className = 'bfly-part-name';
+        name.textContent = part.label;
+
+        const modeSel = document.createElement('select');
+        modeSel.className = 'bfly-palette-mode';
+        modeSel.setAttribute('aria-label', `${part.label}模式`);
+        modeSel.innerHTML = `<option value="0"${mode === 0 ? ' selected' : ''}>单色</option><option value="1"${mode === 1 ? ' selected' : ''}>渐变</option>`;
+
+        const colors = document.createElement('span');
+        colors.className = 'bfly-palette-colors';
+        for (let i = 0; i < 3; i += 1) {
+          const input = document.createElement('input');
+          input.type = 'color';
+          input.value = String(draft[`${prefix}C${i}`] || part.colors[i]).toUpperCase();
+          input.setAttribute('aria-label', `${part.label}颜色 ${i + 1}`);
+          input.addEventListener('input', () => {
+            draft[`${prefix}C${i}`] = input.value.toUpperCase();
+            syncSelectedPreview();
+          });
+          colors.appendChild(input);
+        }
+
+        const axisSel = document.createElement('select');
+        axisSel.className = 'bfly-palette-axis';
+        axisSel.setAttribute('aria-label', `${part.label}渐变轴`);
+        axisSel.innerHTML = part.axes
+          .map((option) => `<option value="${option.value}"${option.value === axis ? ' selected' : ''}>${esc(option.label)}</option>`)
+          .join('');
+        axisSel.disabled = fixedAxis || mode === 0;
+        if (fixedAxis) axisSel.title = '触角固定从根到尖';
+
+        modeSel.addEventListener('change', () => {
+          mode = Number(modeSel.value) === 1 ? 1 : 0;
+          draft[modeKey] = mode;
+          partRow.classList.toggle('is-solid', mode === 0);
+          axisSel.disabled = fixedAxis || mode === 0;
+          syncSelectedPreview();
+        });
+        axisSel.addEventListener('change', () => {
+          draft[axisKey] = Number(axisSel.value);
+          syncSelectedPreview();
+        });
+
+        partRow.append(name, modeSel, colors, axisSel);
+        wrap.appendChild(partRow);
+      }
+      row.appendChild(wrap);
+      target.appendChild(row);
+      return;
+    }
+
     if (control.type === 'toggle') {
       const on = Number(draft[control.key]) > 0;
       row.className = 'control control--switch';
@@ -1218,6 +1332,12 @@ function renderComposer() {
     setRangeFill($('#textTracking'));
     setRangeFill($('#textGlow'));
     textPreviewScene?.setParams(draft);
+  }
+
+  // 音频律动频谱环场景（单元素或含环的 DIY 场景）：本地目录 → SD 卡音乐推送。
+  // 只追加 UI；元素参数仍由上面的 controls 处理。
+  if (app.hasMusicRing || app.elementSceneKind === 3) {
+    renderMusicSdPanel({ container: list, app, device, toast });
   }
 
   renderSwatches();
@@ -1351,6 +1471,25 @@ function buildPayload(app, draft) {
     speed: draft.speed ?? 1,
   };
   if (app.id === 'custom') payload.custom = draft.custom || '';
+  // 呼吸蝴蝶场景（内置全屏场景，或只含一只蝴蝶元素的 DIY 场景）：与元素面板
+  // 共用同一套 99 项 float 配置；设备收到后直接以 CSV 存入 AppState.bflyCfg，
+  // 在固件内作为蝴蝶元素的全局配置覆盖生效（无需重新烧录）。
+  if (app.butterflyScene) {
+    payload.bflyCfg = butterflyConfigValues(draft).map((v) => Number(v).toFixed(3)).join(',');
+    // 大小独立于 99 项动画/配色配置：设备侧通过全局 size 覆盖生效，
+    // 既覆盖内置全屏场景的固定 120，也覆盖 DIY 单蝴蝶场景源码里的初始 size。
+    payload.bflySize = clampButterflySize(draft.bflySize, BUTTERFLY_SIZE_DEFAULT);
+  }
+  // 单元素 DIY 场景（橡皮泥鱼群 / 粒子时钟 / 音乐频谱环）：把首页场景参数
+  // 编码成 elemCfg CSV + elemKind 下发；固件通过全局覆盖让生成好的 C++ 场景
+  // 不用重新编译就能采用首页设定。
+  if (app.elementScene) {
+    const extra = elementScenePayload(app.elementSceneKind, draft);
+    if (extra) {
+      payload.elemKind = extra.elemKind;
+      payload.elemCfg = extra.elemCfg;
+    }
+  }
   return payload;
 }
 
@@ -1370,6 +1509,7 @@ async function pushApp(app) {
     focusDevice();
     return false;
   }
+  const previousType = device.status?.type || '';
   setPushBusy(true);
   try {
     if (app.id === 'text') {
@@ -1391,6 +1531,9 @@ async function pushApp(app) {
       toast(`已推送到棱镜 · ${app.name}`, 'success');
     }
     updateNowPlaying(app.name, sceneForApp(app)?.sceneId || app.type);
+    if (previousType && app.type && previousType !== app.type) {
+      setMaskState(0, 4, { push: false });
+    }
     device.refresh().catch(() => {});
     simulator.update(sceneEnriched(app), draft);
     updateShowcase();
@@ -1533,6 +1676,24 @@ function renderDevice() {
     setRangeFill(quick);
     $('#quickBrightnessValue').textContent = `${s.brightness}%`;
   }
+
+  if (!maskPending && s.maskSide !== undefined) {
+    const remoteSide = Math.max(0, Math.min(5, Math.round(Number(s.maskSide) || 0)));
+    const remotePercent = Math.max(0, Math.min(20, Math.round(Number(s.maskPercent) || 0)));
+    if (remoteSide !== maskState.side || remotePercent !== maskState.percent || !maskState.stored) {
+      setMaskState(remoteSide, remotePercent, { push: false });
+    }
+  }
+
+  if (!scaleFillState.stored && s.scaleFill !== undefined) {
+    scaleFillState = { on: Boolean(s.scaleFill), stored: true };
+    syncScaleFillControls();
+  } else if (
+    scaleFillState.stored && s.scaleFill !== undefined &&
+    Boolean(s.scaleFill) !== scaleFillState.on
+  ) {
+    pushScaleFillValue();
+  }
 }
 
 function updateOfflineNotes() {
@@ -1550,6 +1711,102 @@ function focusDevice() {
     }
     setTimeout(() => $('#deviceUrl')?.focus(), 60);
   }, 0);
+}
+
+function syncMaskControls() {
+  const sideEl = $('#simMaskSide');
+  const percentEl = $('#simMaskPercent');
+  if (sideEl) sideEl.value = String(maskState.side);
+  if (percentEl) {
+    percentEl.value = String(maskState.percent);
+    setRangeFill(percentEl);
+  }
+  const label = $('#simMaskPercentValue');
+  if (label) label.textContent = `${maskState.percent}%`;
+  simulator.setMask?.(maskState.side, maskState.percent);
+}
+
+const pushMaskValue = debounce(async () => {
+  if (!device.online) {
+    maskPending = false;
+    return;
+  }
+  const version = maskPushVersion;
+  try {
+    await device.setMask(maskState.side, maskState.percent);
+  } catch (err) {
+    toast(`圆角遮罩推送失败：${err.message || '网络错误'}`, 'error');
+  } finally {
+    if (version === maskPushVersion) maskPending = false;
+  }
+}, 180);
+
+function setMaskState(side, percent, { push = true } = {}) {
+  maskState = {
+    side: Math.max(0, Math.min(5, Math.round(Number(side) || 0))),
+    percent: Math.max(0, Math.min(20, Math.round(Number(percent) || 0))),
+    stored: true,
+  };
+  try {
+    localStorage.setItem(MASK_KEY, JSON.stringify({ side: maskState.side, percent: maskState.percent }));
+  } catch {
+    /* 本地存储不可用时仅保留当前会话设置 */
+  }
+  syncMaskControls();
+  if (push) {
+    if (device.online) {
+      maskPending = true;
+      maskPushVersion += 1;
+    }
+    pushMaskValue();
+  }
+}
+
+function initMaskControls() {
+  syncMaskControls();
+  const sideEl = $('#simMaskSide');
+  const percentEl = $('#simMaskPercent');
+  sideEl?.addEventListener('change', () => {
+    setMaskState(Number(sideEl.value), Number(percentEl?.value ?? maskState.percent));
+  });
+  percentEl?.addEventListener('input', () => {
+    const label = $('#simMaskPercentValue');
+    if (label) label.textContent = `${percentEl.value}%`;
+    setRangeFill(percentEl);
+    setMaskState(Number(sideEl?.value ?? maskState.side), Number(percentEl.value));
+  });
+}
+
+function syncScaleFillControls() {
+  const box = $('#simScaleFill');
+  if (box) box.checked = Boolean(scaleFillState.on);
+  simulator.setScaleFill?.(scaleFillState.on);
+}
+
+const pushScaleFillValue = debounce(async () => {
+  if (!device.online) return;
+  try {
+    await device.setScaleFill(scaleFillState.on);
+  } catch (err) {
+    toast(`缩放铺满推送失败：${err.message || '网络错误'}`, 'error');
+  }
+}, 160);
+
+function setScaleFillState(on, { push = true } = {}) {
+  scaleFillState = { on: Boolean(on), stored: true };
+  try {
+    localStorage.setItem(SCALE_KEY, scaleFillState.on ? '1' : '0');
+  } catch {
+    /* 本地存储不可用时仅保留当前会话设置 */
+  }
+  syncScaleFillControls();
+  if (push) pushScaleFillValue();
+}
+
+function initScaleFillControls() {
+  syncScaleFillControls();
+  const box = $('#simScaleFill');
+  box?.addEventListener('change', () => setScaleFillState(box.checked));
 }
 
 const pushBrightness = debounce(async (value) => {
@@ -1756,6 +2013,8 @@ async function init() {
   initTextPreview();
   initTextEditor();
   initDevice();
+  initMaskControls();
+  initScaleFillControls();
   initDeviceGuide();
   initShortcuts();
   initParamsDialog();

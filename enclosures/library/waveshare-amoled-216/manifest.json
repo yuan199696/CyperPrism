@@ -1,0 +1,290 @@
+{
+  "ok": true,
+  "id": "waveshare-amoled-216",
+  "library": true,
+  "libraryVersion": "9",
+  "special": "waveshare-216-tilt-dock",
+  "createdAt": "2026-12-19T00:00:00.000Z",
+  "title": "Waveshare 2.16 · Tilt Dock",
+  "printerCompatibility": "Bambu Lab P3C (256×256×260 mm) · X1 / P1 / A1 (256×256×256 mm)",
+  "preset": {
+    "id": "waveshare-amoled-216",
+    "name": "Waveshare 2.16 · Tilt Dock",
+    "description": "为微雪 ESP32-S3-Touch-AMOLED-2.16 专属设计：屏幕朝上、30/40 mm 棱镜位于有效显示区正上方，84×62 mm 紧凑底座，加厚拨杆俯仰 15°–55°，免螺丝卡扣。"
+  },
+  "device": {
+    "name": "Waveshare ESP32-S3-Touch-AMOLED-2.16",
+    "width": 46,
+    "height": 46,
+    "depth": 22.5,
+    "display": "2.16\" 480×480 AMOLED",
+    "keys": [
+      "BOOT",
+      "PWR",
+      "IO18"
+    ],
+    "edges": {
+      "top": "BOOT / PWR / IO18 按键",
+      "bottom": "USB-C",
+      "left": "MIC2（上角）+ microSD 卡槽",
+      "right": "MIC1（上角）+ 扬声器（下半部）"
+    }
+  },
+  "colors": {
+    "base": "#1b2733",
+    "shell": "#ece7dc",
+    "prismHolder": "#14d7e6",
+    "rearCover": "#2e4c5a",
+    "sideCap": "#ff3d8b"
+  },
+  "params": {
+    "boardId": "waveshare-amoled-216",
+    "board": {
+      "w": 46,
+      "d": 22.5,
+      "h": 46
+    },
+    "screenId": "waveshare-2.16-amoled",
+    "screen": {
+      "w": 38.8,
+      "h": 38.8,
+      "t": 1.5
+    },
+    "prism": 30,
+    "prismOptions": [
+      30,
+      40
+    ],
+    "wall": 2.4,
+    "clearance": 0.4,
+    "colors": {
+      "base": "#1b2733",
+      "shell": "#ece7dc",
+      "prismHolder": "#14d7e6",
+      "rearCover": "#2e4c5a",
+      "sideCap": "#ff3d8b"
+    },
+    "outer": {
+      "w": 84,
+      "d": 62,
+      "h": 98,
+      "innerW": 46.6,
+      "innerD": 23.4
+    },
+    "tilt": {
+      "minDeg": 15,
+      "maxDeg": 55,
+      "axis": "horizontal",
+      "lock": "reinforced shell-side detent lever (3.2 mm wide, 1.8 mm arm, broad root) + 5 low bumps on right cradle face (screwless)"
+    }
+  },
+  "files": [
+    {
+      "key": "kit",
+      "file": "Prism-Dock-216-kit.3mf",
+      "label": "多色整机 · 30 mm 棱镜（5 个对象 + 颜色，预排盘）",
+      "triangles": 5536,
+      "bounds": {
+        "size": [
+          84,
+          62,
+          49.3
+        ]
+      },
+      "isBundle": true,
+      "url": "/enclosures/library/waveshare-amoled-216/Prism-Dock-216-kit.3mf"
+    },
+    {
+      "key": "kit",
+      "file": "Prism-Dock-216-kit-40mm.3mf",
+      "label": "多色整机 · 40 mm 棱镜（5 个对象 + 颜色，预排盘）",
+      "triangles": 5488,
+      "bounds": {
+        "size": [
+          84,
+          62,
+          49.3
+        ]
+      },
+      "isBundle": true,
+      "url": "/enclosures/library/waveshare-amoled-216/Prism-Dock-216-kit-40mm.3mf"
+    },
+    {
+      "key": "base",
+      "file": "01-base.stl",
+      "label": "紧凑底座 84×62 · 顶部开口 C 形卡座、走线槽与 5 个低位定位凸点",
+      "triangles": 2028,
+      "bounds": {
+        "min": [
+          -42,
+          -31,
+          0
+        ],
+        "max": [
+          42,
+          31,
+          49.3
+        ],
+        "size": [
+          84,
+          62,
+          49.3
+        ]
+      },
+      "url": "/enclosures/library/waveshare-amoled-216/01-base.stl"
+    },
+    {
+      "key": "shell",
+      "file": "02-device-shell.stl",
+      "label": "设备托盘 · 屏幕朝上、六处接口窗、光轴、加厚拨杆与四角卡座",
+      "triangles": 2136,
+      "bounds": {
+        "min": [
+          -33.5,
+          -27.2,
+          -11.9
+        ],
+        "max": [
+          36,
+          27.2,
+          20.4
+        ],
+        "size": [
+          69.5,
+          54.4,
+          32.3
+        ]
+      },
+      "url": "/enclosures/library/waveshare-amoled-216/02-device-shell.stl"
+    },
+    {
+      "key": "prismHolder",
+      "file": "03-prism-holder.stl",
+      "label": "棱镜笼架 · 30 mm 棱镜位（屏幕正上方）与四只定位脚",
+      "triangles": 432,
+      "bounds": {
+        "min": [
+          -25.6,
+          -25.6,
+          14.8
+        ],
+        "max": [
+          25.6,
+          25.6,
+          37.5
+        ],
+        "size": [
+          51.2,
+          51.2,
+          22.7
+        ]
+      },
+      "url": "/enclosures/library/waveshare-amoled-216/03-prism-holder.stl"
+    },
+    {
+      "key": "prismHolder40",
+      "file": "03-prism-holder-40mm.stl",
+      "label": "棱镜笼架 · 40 mm 棱镜位（屏幕正上方）与四只定位脚",
+      "triangles": 384,
+      "bounds": {
+        "min": [
+          -25.6,
+          -25.6,
+          14.8
+        ],
+        "max": [
+          25.6,
+          25.6,
+          37.5
+        ],
+        "size": [
+          51.2,
+          51.2,
+          22.7
+        ]
+      },
+      "url": "/enclosures/library/waveshare-amoled-216/03-prism-holder-40mm.stl"
+    },
+    {
+      "key": "rearCover",
+      "file": "04-rear-cover.stl",
+      "label": "底盖 · 前/后 4 只卡扣 + 散热筋",
+      "triangles": 492,
+      "bounds": {
+        "min": [
+          -25.7,
+          -30.4,
+          -18
+        ],
+        "max": [
+          25.7,
+          30.4,
+          -5.4
+        ],
+        "size": [
+          51.4,
+          60.8,
+          12.6
+        ]
+      },
+      "url": "/enclosures/library/waveshare-amoled-216/04-rear-cover.stl"
+    },
+    {
+      "key": "sideCap",
+      "file": "05-side-cap.stl",
+      "label": "按压侧盖 · 左侧轴盖",
+      "triangles": 448,
+      "bounds": {
+        "min": [
+          -35.2,
+          -8.2,
+          -8.2
+        ],
+        "max": [
+          -31.8,
+          8.2,
+          8.2
+        ],
+        "size": [
+          3.3,
+          16.4,
+          16.4
+        ]
+      },
+      "url": "/enclosures/library/waveshare-amoled-216/05-side-cap.stl"
+    }
+  ],
+  "readme": "/enclosures/library/waveshare-amoled-216/README.md",
+  "preview": "/enclosures/library/waveshare-amoled-216/preview.svg",
+  "hardware": [
+    "无需螺丝 / 螺母 / 工具：俯仰为顶部开口 C 形卡座 + 外壳右侧柔性拨杆 + 右卡座端面 5 个定位凸点；棱镜笼架为四只方形定位脚压入屏幕上方四角卡座；底盖为前/后两边 4 只弹性卡扣卡入托盘底部凸缘"
+  ],
+  "printLayout": {
+    "bed": "256 × 256 mm (Bambu Lab P3C: 256×256×260 mm)",
+    "arranged": true,
+    "transforms": {
+      "base": "1 0 0 0 1 0 0 0 1 70 65 0",
+      "shell": "1 0 0 0 1 0 0 0 1 171.5 50.7 11.9",
+      "prismHolder": "1 0 0 0 1 0 0 0 1 221.6 145.6 -14.8",
+      "rearCover": "1 0 0 0 1 0 0 0 1 165.7 145.7 18",
+      "sideCap": "0 0 1 1 0 0 0 1 0 231 198 35.2"
+    },
+    "variants": {
+      "30mm": {
+        "base": "1 0 0 0 1 0 0 0 1 70 65 0",
+        "shell": "1 0 0 0 1 0 0 0 1 171.5 50.7 11.9",
+        "prismHolder": "1 0 0 0 1 0 0 0 1 221.6 145.6 -14.8",
+        "rearCover": "1 0 0 0 1 0 0 0 1 165.7 145.7 18",
+        "sideCap": "0 0 1 1 0 0 0 1 0 231 198 35.2"
+      },
+      "40mm": {
+        "base": "1 0 0 0 1 0 0 0 1 70 65 0",
+        "shell": "1 0 0 0 1 0 0 0 1 171.5 50.7 11.9",
+        "prismHolder": "1 0 0 0 1 0 0 0 1 221.6 145.6 -14.8",
+        "rearCover": "1 0 0 0 1 0 0 0 1 165.7 145.7 18",
+        "sideCap": "0 0 1 1 0 0 0 1 0 231 198 35.2"
+      }
+    },
+    "note": "3MF 内已按 256×256 热床预排 5 个零件并转好打印方向；P3C 可直接导入，再选择机型/分配 5 个打印头耗材/开启支撑并切片。"
+  }
+}

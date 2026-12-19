@@ -164,5 +164,6 @@ export function downloadBlob(blob, filename) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  // 某些浏览器/大文件下载在开始后仍会异步读取 Blob；过早 revoke 可能让下载被取消。
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }

@@ -9,6 +9,37 @@ export const W = 320;
 export const H = 320;
 export const TAU = Math.PI * 2;
 
+const fxOwnersByCanvas = new WeakMap();
+let fxOwnerSeq = 100000;
+
+/* 给自定义 / AI 元素分配稳定的共享粒子池 owner：按「画布 + 元素槽位」记账，
+   预览重绘时不会换 owner，多个画布之间也不会串粒子。 */
+function fxOwnerFor(ctx, slot, el) {
+  const canvas = ctx && ctx.canvas;
+  if (!canvas || typeof canvas !== 'object') return 0;
+  let map = fxOwnersByCanvas.get(canvas);
+  if (!map) {
+    map = new Map();
+    fxOwnersByCanvas.set(canvas, map);
+  }
+  let key;
+  if (Number.isInteger(slot)) key = `slot:${slot}`;
+  else {
+    const sig = Object.keys(el || {})
+      .filter((name) => !['customRuntime'].includes(name))
+      .sort()
+      .map((name) => `${name}=${typeof el[name] === 'object' ? JSON.stringify(el[name]) : el[name]}`)
+      .join(';');
+    key = `sig:${sig}`;
+  }
+  let owner = map.get(key);
+  if (owner === undefined) {
+    owner = fxOwnerSeq++;
+    map.set(key, owner);
+  }
+  return owner;
+}
+
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export function rgba(hex, alpha) {
@@ -134,6 +165,26 @@ export function parseCustomSpec(spec) {
           if (customParams[param.key] !== undefined) el[param.key] = customParams[param.key];
         }
       }
+      // 内置元素的额外参数（蝴蝶 / 橡皮泥鱼群 / 粒子时钟 / 音乐频谱环）。
+      // 放在第 20 列（索引 19），不影响已有 0..18 列与自定义运行时参数。
+      // 结构：{ bfly:{...}, fish:{...}, clock:{...}, ring:{...} }；旧场景只有 bfly。
+      if (a[19]) {
+        try {
+          const payload = JSON.parse(decodeURIComponent(a[19]));
+          const groups = ['bfly', 'fish', 'clock', 'ring', 'snow', 'tree', 'extras'];
+          for (const group of groups) {
+            const extra = payload && typeof payload[group] === 'object' ? payload[group] : null;
+            if (!extra) continue;
+            for (const [key, value] of Object.entries(extra)) {
+              if (/^(bfly|cf|ck|mr|sn|at)[A-Za-z0-9]+$/.test(key) && ['number', 'string', 'boolean'].includes(typeof value)) {
+                el[key] = value;
+              }
+            }
+          }
+        } catch {
+          /* 忽略损坏的扩展参数，使用元素默认配置 */
+        }
+      }
       return el;
     });
 }
@@ -199,6 +250,27 @@ export function serializeCustomSpec(elements, background) {
           uid: el.uid || '',
         }));
       }
+      // 蝴蝶 / 橡皮泥鱼群 / 粒子时钟 / 音乐频谱环等内置元素的额外配置（第 20 列）。
+      const extraGroups = { bfly: {}, fish: {}, clock: {}, ring: {}, snow: {}, tree: {} };
+      for (const [key, value] of Object.entries(el)) {
+        if (!['number', 'string', 'boolean'].includes(typeof value)) continue;
+        let group = '';
+        if (/^bfly[A-Za-z0-9]+$/.test(key)) group = 'bfly';
+        else if (/^cf[A-Z][A-Za-z0-9]*$/.test(key)) group = 'fish';
+        else if (/^ck[A-Z][A-Za-z0-9]*$/.test(key)) group = 'clock';
+        else if (/^mr[A-Z][A-Za-z0-9]*$/.test(key)) group = 'ring';
+        else if (/^sn[A-Z][A-Za-z0-9]*$/.test(key)) group = 'snow';
+        else if (/^at[A-Z][A-Za-z0-9]*$/.test(key)) group = 'tree';
+        if (group) extraGroups[group][key] = value;
+      }
+      const extraPayload = {};
+      for (const [group, values] of Object.entries(extraGroups)) {
+        if (Object.keys(values).length) extraPayload[group] = values;
+      }
+      if (Object.keys(extraPayload).length) {
+        while (fields.length < 19) fields.push('');
+        fields[19] = encodeURIComponent(JSON.stringify(extraPayload));
+      }
       return fields.join(',');
     });
   if (background) items.unshift(`@bg,${background.top},${background.bottom}`);
@@ -230,11 +302,28 @@ function mixHex(a, b, t) {
 }
 
 const customModuleCache = new Map();
+let customRuntimeVersion = 0;
+
+/**
+ * 元素库被覆盖导入后调用：清空已缓存的 JS 模块，并用新的查询串重新加载。
+ * 这样即使 URL 文件路径不变，同一页面里已有场景也会重新取到新版本的渲染代码。
+ */
+export function refreshCustomRuntimeCache() {
+  customRuntimeVersion += 1;
+  customModuleCache.clear();
+}
+
+function versionedCustomRuntimeUrl(jsUrl) {
+  const base = String(jsUrl || '');
+  if (!base) return '';
+  return `${base}${base.includes('?') ? '&' : '?'}cpv=${customRuntimeVersion}`;
+}
 
 /** 预加载导入元素的 JS 渲染模块；只允许加载 imported 目录下的源码。 */
 export function preloadCustomRuntime(runtime) {
-  const url = String(runtime?.jsUrl || '');
-  if (!url.startsWith('/apps/elements/imported/')) return Promise.resolve(null);
+  const baseUrl = String(runtime?.jsUrl || '');
+  if (!baseUrl.startsWith('/apps/elements/imported/')) return Promise.resolve(null);
+  const url = versionedCustomRuntimeUrl(baseUrl);
   if (customModuleCache.has(url)) return customModuleCache.get(url).promise;
   const entry = { renderer: null, error: null };
   entry.promise = import(url).then((mod) => {
@@ -250,8 +339,9 @@ export function preloadCustomRuntime(runtime) {
 }
 
 function customRendererFor(runtime) {
-  const url = String(runtime?.jsUrl || '');
-  if (!url.startsWith('/apps/elements/imported/')) return null;
+  const baseUrl = String(runtime?.jsUrl || '');
+  if (!baseUrl.startsWith('/apps/elements/imported/')) return null;
+  const url = versionedCustomRuntimeUrl(baseUrl);
   const entry = customModuleCache.get(url);
   if (!entry) {
     preloadCustomRuntime(runtime);
@@ -260,7 +350,7 @@ function customRendererFor(runtime) {
   return entry.renderer;
 }
 
-function drawCustomRuntime(ctx, el, { x, y, size, alpha, tt, sp, fg, accent, palette }) {
+function drawCustomRuntime(ctx, el, { x, y, size, alpha, tt, sp, fg, accent, palette, slot }) {
   const runtime = el.customRuntime;
   const renderer = customRendererFor(runtime);
   if (typeof renderer !== 'function') return;
@@ -299,6 +389,7 @@ function drawCustomRuntime(ctx, el, { x, y, size, alpha, tt, sp, fg, accent, pal
     width: W,
     height: H,
     el,
+    fxOwner: fxOwnerFor(ctx, slot, el),
   };
   try {
     renderer(ctx, options);
@@ -347,7 +438,9 @@ export function drawCustom(ctx, spec, now, options = {}) {
     ctx.fill();
   };
 
-  for (const el of parseCustomSpec(spec)) {
+  const customEls = parseCustomSpec(spec);
+  for (let slot = 0; slot < customEls.length; slot += 1) {
+    const el = customEls[slot];
     const sp = el.speed * speed;
     const isFish = el.shape === 5;
     const isCustom = Boolean(el.customRuntime?.dynamic);
@@ -401,7 +494,7 @@ export function drawCustom(ctx, spec, now, options = {}) {
       ctx.lineWidth = 2;
 
       if (isCustom) {
-        drawCustomRuntime(ctx, el, { x, y, size, alpha, tt, sp, fg, accent, palette });
+        drawCustomRuntime(ctx, el, { x, y, size, alpha, tt, sp, fg, accent, palette, slot });
       } else if (isFish) {
         const pack = fishPackFor(el);
         if (pack.style === 1) {
@@ -452,6 +545,7 @@ export function drawCustom(ctx, spec, now, options = {}) {
             sp,
             phase: el.phase,
             count: el.count,
+            slot,
             el,
           });
         }

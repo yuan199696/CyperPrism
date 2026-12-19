@@ -30,3 +30,5 @@ int sceneRndi(int lo, int hi);
 void sceneSeedRandom();
 
 void sceneSetBreath(float b);
+void sceneSetRenderSize(int w, int h);
+void sceneSetWireOrder(bool enabled);

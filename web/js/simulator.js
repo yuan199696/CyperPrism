@@ -62,16 +62,20 @@ function makeRotation(yaw, pitch) {
 
 export function createSimulator({ isOnline, getStatus, inline = false, onRibbonGuide } = {}) {
   const overlay = inline ? null : document.getElementById('simOverlay');
-  if (!inline && !overlay) return { open() {}, close() {}, update() {}, isOpen: () => false };
+  if (!inline && !overlay) return { open() {}, close() {}, update() {}, setMask() {}, isOpen: () => false };
 
   const stage = document.getElementById('simStage');
   const canvas = document.getElementById('simCanvas');
   const ctx = canvas?.getContext('2d');
-  if (!stage || !canvas || !ctx) return { open() {}, close() {}, update() {}, isOpen: () => false };
+  if (!stage || !canvas || !ctx) return { open() {}, close() {}, update() {}, setMask() {}, isOpen: () => false };
 
   const source = document.createElement('canvas');
   source.width = TW;
   source.height = TH;
+  const sourceCtx = source.getContext('2d');
+  let maskSide = 0;
+  let maskPercent = 0;
+  let scaleFillOn = false;
 
   const el = {
     caption: document.getElementById('simCaption'),
@@ -193,6 +197,32 @@ export function createSimulator({ isOnline, getStatus, inline = false, onRibbonG
 
   function buildScene() {
     scene = createScene(source, app.type, params, app);
+  }
+
+  function applyMask() {
+    if (!sourceCtx || maskSide === 0 || maskPercent <= 0) return;
+    const top = Math.round(TH * maskPercent / 100);
+    const left = Math.round(TW * maskPercent / 100);
+    sourceCtx.save();
+    sourceCtx.setTransform(1, 0, 0, 1, 0, 0);
+    sourceCtx.globalAlpha = 1;
+    sourceCtx.globalCompositeOperation = 'source-over';
+    sourceCtx.fillStyle = '#000';
+    if (maskSide === 1 || maskSide === 5) sourceCtx.fillRect(0, 0, TW, top);
+    if (maskSide === 2 || maskSide === 5) sourceCtx.fillRect(0, TH - top, TW, top);
+    if (maskSide === 3 || maskSide === 5) sourceCtx.fillRect(0, 0, left, TH);
+    if (maskSide === 4 || maskSide === 5) sourceCtx.fillRect(TW - left, 0, left, TH);
+    sourceCtx.restore();
+  }
+
+  function setMask(side, percent) {
+    maskSide = Math.max(0, Math.min(5, Math.round(Number(side) || 0)));
+    maskPercent = Math.max(0, Math.min(20, Math.round(Number(percent) || 0)));
+  }
+
+  function setScaleFill(on) {
+    scaleFillOn = Boolean(on);
+    updateMeta();
   }
 
   /* --------------------------------- render -------------------------------- */
@@ -586,6 +616,7 @@ export function createSimulator({ isOnline, getStatus, inline = false, onRibbonG
     } catch (err) {
       console.error(err);
     }
+    applyMask();
     step(dt);
     render();
   }
@@ -708,7 +739,7 @@ export function createSimulator({ isOnline, getStatus, inline = false, onRibbonG
   function updateMeta() {
     if (!app) return;
     const fps = params.fps ?? 12;
-    setText(el.caption, `${String(app.en || app.type).toUpperCase()} · ${fps} FPS · 320 × 320`);
+    setText(el.caption, `${String(app.en || app.type).toUpperCase()} · ${fps} FPS · 320 × 320${scaleFillOn ? ' · 缩放铺满' : ''}`);
     setText(el.appName, app.name);
     setText(el.appType, String(app.en || app.type).toUpperCase());
     if (el.boards) {
@@ -820,6 +851,8 @@ export function createSimulator({ isOnline, getStatus, inline = false, onRibbonG
     open,
     close,
     update,
+    setMask,
+    setScaleFill,
     getRibbonGuide: () => ({ ...ribbonGuide }),
     isOpen: () => (inline ? running : Boolean(overlay && !overlay.hidden)),
   };

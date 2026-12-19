@@ -6,11 +6,12 @@
 
 const $ = (sel, root = document) => root.querySelector(sel);
 
-const TOOL_LABELS = { cli: 'arduino-cli', core: 'ESP32 core', lib: 'TFT_eSPI' };
+const TOOL_LABELS = { cli: 'arduino-cli', core: 'ESP32 core', lib: 'TFT_eSPI', gfx: 'GFX Library for Arduino' };
 const TOOL_URL_FALLBACK = {
   cli: 'https://github.com/arduino/arduino-cli/releases/latest',
   core: 'https://github.com/esp8266/Arduino/releases/latest',
   lib: 'https://github.com/Bodmer/TFT_eSPI/archive/refs/heads/master.zip',
+  gfx: 'https://github.com/moononournation/Arduino_GFX/archive/refs/tags/v1.7.0.zip',
 };
 
 const STORAGE_KEYS = {
@@ -121,8 +122,13 @@ function writeStore(key, value) {
 }
 
 function versionCompare(a, b) {
-  const A = String(a || '').split('.').map((x) => Number(x) || 0);
-  const B = String(b || '').split('.').map((x) => Number(x) || 0);
+  const clean = (value) => String(value || '')
+    .replace(/-cn$/i, '')
+    .replace(/-.*$/, '')
+    .split('.')
+    .map((x) => parseInt(x, 10) || 0);
+  const A = clean(a);
+  const B = clean(b);
   for (let i = 0; i < Math.max(A.length, B.length); i++) {
     const d = (A[i] || 0) - (B[i] || 0);
     if (d) return d;
@@ -177,6 +183,30 @@ function isEsp32() {
 
 function currentMirrorCn() {
   return Boolean($('#flashMirrorCn')?.checked);
+}
+
+function syncAmoledUi() {
+  const isAmoled = currentDriver() === 'co5300';
+  const isWaveshare = currentModule() === 'waveshare_amoled216';
+  const note = $('#flashAmoledNote');
+  if (note) {
+    // Waveshare 板卡不再显示长文案；H0216 仍保留接线提示。
+    note.hidden = !isAmoled || isWaveshare;
+    if (isAmoled && !isWaveshare) {
+      note.textContent = 'CO5300 2.16″ AMOLED 固定 480×480 QSPI，需要 ESP32-S3 + PSRAM。默认 H0216 接线：SCLK 12 / D0 11 / D1 13 / D2 14 / D3 21 / CS 10 / RST 9。';
+    }
+  }
+  const resolution = $('#flashResolution');
+  if (resolution) {
+    resolution.disabled = Boolean(state.busy) || isAmoled;
+    if (isAmoled) resolution.value = '480x480';
+  }
+  const pinPreset = $('#flashPinPreset');
+  if (pinPreset) pinPreset.disabled = Boolean(state.busy) || isAmoled;
+  ['#flashPinMosi', '#flashPinSclk', '#flashPinCs', '#flashPinDc', '#flashPinRst', '#flashNoRst'].forEach((selector) => {
+    const field = $(selector);
+    if (field) field.disabled = Boolean(state.busy) || isAmoled;
+  });
 }
 
 function currentCoreVersion() {
@@ -437,10 +467,17 @@ function ensureCoreVersionForModule() {
   }
 }
 
+function updateGfxRow() {
+  const row = document.querySelector('.tool-row[data-tool="gfx"]');
+  if (!row) return;
+  row.hidden = currentModule() !== 'waveshare_amoled216';
+}
+
 function syncModuleUi({ applyPins = true, applyPsram = false } = {}) {
   if (applyPsram) syncPsramSwitch(readStore(STORAGE_KEYS.psram) || moduleInfo().defaultPsram || '');
   updateCoreVersionVisibility();
   ensureCoreVersionForModule();
+  updateGfxRow();
   applyCoreRowLabel();
   refreshModuleHint();
   if (applyPins) applyPinPreset('board', boardPins());
@@ -558,7 +595,7 @@ function updateButtons() {
   const cancel = $('#flashCancel');
   if (cancel) cancel.hidden = !state.busy || !state.jobId;
 
-  ['#flashModule', '#flashMirrorCn', '#flashDriver', '#flashResolution', '#flashCoreVersion', '#flashPinPreset', '#flashNoRst', '#flashCacheDir', '#flashCachePick', '#flashCacheScan'].forEach((selector) => {
+  ['#flashModule', '#flashMirrorCn', '#flashDriver', '#flashResolution', '#flashCoreVersion', '#flashMirrorMode', '#flashPinPreset', '#flashNoRst', '#flashCacheDir', '#flashCachePick', '#flashCacheScan'].forEach((selector) => {
     const el = $(selector);
     if (el) el.disabled = state.busy;
   });
@@ -571,6 +608,7 @@ function updateButtons() {
   document.querySelectorAll('#flashSceneList input, #flashSceneSearch, #flashScenesAll, #flashScenesNone').forEach((el) => {
     el.disabled = state.busy;
   });
+  syncAmoledUi();
 
   const driverSelect = $('#driverTypeSelect');
   if (driverSelect) driverSelect.disabled = state.busy;
@@ -585,21 +623,30 @@ function updateButtons() {
 function updateToolButtons() {
   const status = state.status;
   const cliInstalled = Boolean(status?.cli?.installed);
+  const coreReady = Boolean(status?.core?.installed)
+    && (!status?.core?.required || versionCompare(status.core.version, status.core.required) >= 0);
+  const gfxRequired = status?.gfxLibrary?.required || '1.7.0';
+  const gfxReady = Boolean(status?.gfxLibrary?.installed)
+    && versionCompare(status.gfxLibrary.version, gfxRequired) >= 0;
   document.querySelectorAll('.tool-row').forEach((row) => {
     const key = row.dataset.tool;
     const label = TOOL_LABELS[key] || key;
     const installed = key === 'cli'
       ? status?.cli?.installed
       : key === 'core'
-        ? status?.core?.installed
-        : status?.library?.installed;
+        ? coreReady
+        : key === 'gfx'
+          ? gfxReady
+          : status?.library?.installed;
     const blocked = key !== 'cli' && !cliInstalled;
     const install = row.querySelector('[data-action="install"]');
     const local = row.querySelector('[data-action="local"]');
     if (install) {
       install.textContent = installed ? '修复' : '安装';
       install.disabled = state.busy || blocked;
-      install.title = blocked ? '请先安装 arduino-cli' : `${installed ? '修复' : '安装'} ${label}`;
+      install.title = blocked
+        ? '请先安装 arduino-cli'
+        : `${installed ? '修复' : '安装'} ${key === 'core' && !installed && status?.core?.required ? `ESP32 core ${status.core.required}` : label}`;
     }
     if (local) {
       local.disabled = state.busy || blocked;
@@ -668,13 +715,14 @@ function fillDefaults(defaults) {
   $('#flashPass').value = storedWifiPassword !== null ? storedWifiPassword : '';
   $('#flashRotation').value = String(defaults.rotation ?? 0);
   $('#flashYOffset').value = String(defaults.yOffset ?? 0);
-  $('#flashMirror').checked = defaults.mirror !== false;
+  $('#flashMirrorMode').value = currentModule() === 'waveshare_amoled216' ? 'y' : 'x';
   $('#flashNoRst').checked = Boolean(defaults.noRst);
   $('#flashColorOrder').value = defaults.colorOrder || 'bgr';
   $('#flashInversion').checked = Boolean(defaults.inversion);
-  const storedSpi = resetDefaults ? '40000000' : (readStore(STORAGE_KEYS.spi) || '40000000');
+  const spiFallback = currentModule() === 'waveshare_amoled216' ? '80000000' : '40000000';
+  const storedSpi = resetDefaults ? spiFallback : (readStore(STORAGE_KEYS.spi) || spiFallback);
   const spiExists = Array.from($('#flashSpi')?.options || []).some((option) => option.value === storedSpi);
-  $('#flashSpi').value = spiExists ? storedSpi : '40000000';
+  $('#flashSpi').value = spiExists ? storedSpi : spiFallback;
   const defaultSpiMode = Number(defaults.spiMode);
   $('#flashSpiMode').value = [0, 1, 2, 3].includes(defaultSpiMode) ? String(defaultSpiMode) : '0';
   $('#flashFps').value = defaults.fps ?? 30;
@@ -715,7 +763,8 @@ function applyPinPreset(preset, pins) {
 }
 
 function renderTools(status) {
-  const map = { cli: status.cli, core: status.core, lib: status.library };
+  const map = { cli: status.cli, core: status.core, lib: status.library, gfx: status.gfxLibrary };
+  updateGfxRow();
   TOOL_LABELS.core = status.core?.name || '开发板核心';
   const coreRow = document.querySelector('.tool-row[data-tool="core"]');
   if (coreRow) {
@@ -726,10 +775,20 @@ function renderTools(status) {
   }
   document.querySelectorAll('.tool-row').forEach((row) => {
     const info = map[row.dataset.tool] || {};
-    const on = Boolean(info.installed);
+    let on = Boolean(info.installed);
+    if (['core', 'gfx'].includes(row.dataset.tool) && on && info.required && versionCompare(info.version, info.required) < 0) {
+      on = false;
+    }
     row.classList.toggle('is-on', on);
     const em = $('em', row);
-    if (em) em.textContent = on ? (info.version || '已安装') : '未安装';
+    if (em) {
+      const shownVersion = info.displayVersion || info.version;
+      if (!on && ['core', 'gfx'].includes(row.dataset.tool) && info.installed && info.required) {
+        em.textContent = `${shownVersion} → 需 ${info.required}`;
+      } else {
+        em.textContent = on ? (shownVersion || '已安装') : '未安装';
+      }
+    }
   });
 
   const ready = Boolean(status.toolsReady);
@@ -773,7 +832,8 @@ async function refreshStatus() {
       if (untouched) {
         setLog(
           '工具链尚未就绪。\n' +
-          `点击“安装 / 修复全部工具”，程序会下载 arduino-cli、${status.core?.name || '开发板核心'} 和 TFT_eSPI。\n` +
+          `点击“安装 / 修复全部工具”，程序会下载 arduino-cli、${status.core?.name || '开发板核心'}` +
+          `${currentModule() === 'waveshare_amoled216' ? '、TFT_eSPI 和 GFX Library 1.7.0' : ' 和 TFT_eSPI'}。\n` +
           '首次约 200–500MB，只需安装一次；也可以单独安装或使用本地文件。'
         );
       }
@@ -1323,6 +1383,7 @@ function toolCommand(type) {
     return `# 需要先把 arduino-cli 加入 PATH\narduino-cli core update-index --additional-urls ${index}\narduino-cli core install ${coreRef} --additional-urls ${index}`;
   }
   if (type === 'lib') return '# 需要先把 arduino-cli 加入 PATH\narduino-cli lib install TFT_eSPI';
+  if (type === 'gfx') return '# 需要先把 arduino-cli 加入 PATH\narduino-cli lib install "GFX Library for Arduino@1.7.0"';
   return '# 从 https://github.com/arduino/arduino-cli/releases/latest 下载对应平台压缩包并解压\narduino-cli version';
 }
 
@@ -1346,8 +1407,10 @@ async function installTool(type) {
   const installed = type === 'cli'
     ? status?.cli?.installed
     : type === 'core'
-      ? status?.core?.installed
-      : status?.library?.installed;
+      ? (status?.core?.installed && (!status.core.required || versionCompare(status.core.version, status.core.required) >= 0))
+      : type === 'gfx'
+        ? (status?.gfxLibrary?.installed && versionCompare(status.gfxLibrary.version, status.gfxLibrary.required || '1.7.0') >= 0)
+        : status?.library?.installed;
   const label = TOOL_LABELS[type] || type;
 
   state.busy = true;
@@ -1382,7 +1445,7 @@ function pickLocalTool(type) {
     state.toast('请先安装 arduino-cli，再本地安装 ESP8266 core 或 TFT_eSPI', 'error');
     return;
   }
-  const ids = { cli: 'toolFileCli', core: 'toolFileCore', lib: 'toolFileLib' };
+  const ids = { cli: 'toolFileCli', core: 'toolFileCore', lib: 'toolFileLib', gfx: 'toolFileGfx' };
   const input = document.getElementById(ids[type]);
   if (!input) return;
   input.value = '';
@@ -1472,6 +1535,13 @@ function collectConfig(upload, sceneOverride) {
     state.toast('请至少选择一个编译场景', 'error');
     return null;
   }
+  // 上下镜像用「左右镜像 + 180° 旋转」等价实现，避免每个显示后端再维护一套 Y 翻转。
+  const mirrorMode = $('#flashMirrorMode')?.value || 'none';
+  const mirrorX = mirrorMode === 'x' || mirrorMode === 'xy';
+  const mirrorY = mirrorMode === 'y' || mirrorMode === 'xy';
+  const requestedRotation = Number($('#flashRotation').value) || 0;
+  const rotation = (requestedRotation + (mirrorY ? 2 : 0)) & 3;
+  const mirror = mirrorX !== mirrorY;
   const config = {
     ssid: $('#flashSsid').value.trim(),
     password: $('#flashPass').value,
@@ -1481,9 +1551,9 @@ function collectConfig(upload, sceneOverride) {
     scenes: sceneIds || undefined,
     driver,
     resolution,
-    rotation: Number($('#flashRotation').value),
+    rotation,
     yOffset: Number($('#flashYOffset').value) || 0,
-    mirror: $('#flashMirror').checked,
+    mirror,
     noRst,
     fps: Number($('#flashFps').value),
     brightness: Number($('#flashBrightness').value),
@@ -1518,7 +1588,9 @@ function collectConfig(upload, sceneOverride) {
     }
   }
   const activePins = Object.values(config.pins).filter((pin) => pin >= 0);
-  if (new Set(activePins).size !== activePins.length) {
+  // CO5300 QSPI 使用 SCLK / D0-D3 / CS / RST，DC 字段只是沿用预设，
+  // 允许它与 RST 相同；服务端同样会跳过 CO5300 的重复引脚检查。
+  if (config.driver !== 'co5300' && new Set(activePins).size !== activePins.length) {
     state.toast('引脚不能重复', 'error');
     return null;
   }
@@ -1620,7 +1692,10 @@ async function startSetup() {
   setProgress('running');
   setJobStatus('STARTING');
   $('#flashStage').textContent = '启动工具链安装';
-  setLog(`开始安装工具链…\n首次需要下载 arduino-cli、${TOOL_LABELS.core} 和 TFT_eSPI，请保持网络畅通。`);
+  const deps = currentModule() === 'waveshare_amoled216'
+    ? 'arduino-cli、ESP32 核心 3.3.12、TFT_eSPI 和 GFX Library 1.7.0'
+    : `arduino-cli、${TOOL_LABELS.core} 和 TFT_eSPI`;
+  setLog(`开始安装工具链…\n首次需要下载 ${deps}，请保持网络畅通。`);
   try {
     const res = await api('/api/flash/setup', {
       method: 'POST',
@@ -1868,6 +1943,7 @@ export function initFlasher({ toast }) {
     cli: $('#toolFileCli'),
     core: $('#toolFileCore'),
     lib: $('#toolFileLib'),
+    gfx: $('#toolFileGfx'),
   };
   for (const [type, input] of Object.entries(fileInputs)) {
     input?.addEventListener('change', () => {
@@ -1891,6 +1967,20 @@ export function initFlasher({ toast }) {
     const storedPsram = readStore(STORAGE_KEYS.psram);
     syncPsramSwitch(storedPsram || moduleInfo().defaultPsram || '');
     writeStore(STORAGE_KEYS.psram, currentPsram() === 'none' ? 'off' : 'on');
+    if (currentModule() === 'waveshare_amoled216') {
+      const driver = $('#flashDriver');
+      if (driver) driver.value = 'co5300';
+      writeStore(STORAGE_KEYS.driver, 'co5300');
+      const resolution = $('#flashResolution');
+      if (resolution) resolution.value = '480x480';
+      writeStore(STORAGE_KEYS.resolution, '480x480');
+      const colorOrder = $('#flashColorOrder');
+      if (colorOrder) colorOrder.value = 'rgb';
+      writeStore(STORAGE_KEYS.colorOrder, 'rgb');
+    }
+    // Waveshare AMOLED 默认上下镜像；其他模组默认左右镜像。
+    const mirrorMode = $('#flashMirrorMode');
+    if (mirrorMode) mirrorMode.value = currentModule() === 'waveshare_amoled216' ? 'y' : 'x';
     syncModuleUi({ applyPins: true, applyPsram: false });
     state.status = null;
     updateButtons();
@@ -1940,6 +2030,16 @@ export function initFlasher({ toast }) {
   });
   $('#flashDriver')?.addEventListener('change', () => {
     writeStore(STORAGE_KEYS.driver, currentDriver());
+    if (currentDriver() === 'co5300') {
+      const resolution = $('#flashResolution');
+      if (resolution) resolution.value = '480x480';
+      writeStore(STORAGE_KEYS.resolution, '480x480');
+      const colorOrder = $('#flashColorOrder');
+      if (colorOrder) {
+        colorOrder.value = 'rgb';
+        writeStore(STORAGE_KEYS.colorOrder, 'rgb');
+      }
+    }
     updateButtons();
   });
   $('#flashResolution')?.addEventListener('change', () => {

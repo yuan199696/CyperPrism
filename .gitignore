@@ -7,6 +7,9 @@ Thumbs.db
 .tools/
 .build/
 
+# local AI provider config and API keys
+ai-config.json
+
 # Arduino build artifacts
 firmware/**/build/
 firmware/**/*.bin

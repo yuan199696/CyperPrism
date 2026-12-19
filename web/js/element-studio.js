@@ -9,7 +9,7 @@
  */
 import * as fabric from '../vendor/fabric.mjs';
 import { createZip, downloadBlob } from './element-package.js';
-import { createElementUid } from './element-uid.js';
+import { createElementUid, validElementUidForCategory } from './element-uid.js';
 import { appendRuntimeContract } from './element-runtime.js';
 
 const SIZE = 320;
@@ -286,6 +286,43 @@ function hexToRgb(hex) {
   return [parseInt(text.slice(0, 2), 16), parseInt(text.slice(2, 4), 16), parseInt(text.slice(4, 6), 16)];
 }
 
+function fxBoundsOf(ast) {
+  const w = Math.max(1, Number(ast.width) || 320);
+  const h = Math.max(1, Number(ast.height) || 320);
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const layer of ast.layers || []) {
+    for (const point of layer.points || []) {
+      if (!Array.isArray(point) || point.length < 2) continue;
+      minX = Math.min(minX, Number(point[0]) || 0);
+      maxX = Math.max(maxX, Number(point[0]) || 0);
+      minY = Math.min(minY, Number(point[1]) || 0);
+      maxY = Math.max(maxY, Number(point[1]) || 0);
+    }
+  }
+  if (!Number.isFinite(minX) || !Number.isFinite(maxX)) {
+    minX = w * 0.3; maxX = w * 0.7; minY = h * 0.3; maxY = h * 0.7;
+  }
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  const rx = Math.max(8, (maxX - minX) / 2);
+  const ry = Math.max(8, (maxY - minY) / 2);
+  return { minX, maxX, minY, maxY, cx, cy, rx, ry };
+}
+
+/** 与 C++ 端共用的粒子 owner 常量（JS 预览通常会被 options.fxOwner 覆盖）。 */
+function fxOwnerOfHash(hash) {
+  const n = parseInt(String(hash || '0').slice(0, 5), 16);
+  return (Number.isFinite(n) ? n : 1) + 1;
+}
+
+function fxParticleColors(particles, fallback) {
+  const list = Array.isArray(particles?.colors) && particles.colors.length ? particles.colors : [fallback || '#FFC14D'];
+  return list.slice(0, 3).map((color) => {
+    const rgb = hexToRgb(color);
+    return { r: +(rgb[0] / 255).toFixed(4), g: +(rgb[1] / 255).toFixed(4), b: +(rgb[2] / 255).toFixed(4) };
+  });
+}
+
 function rgba(rgb, alpha) {
   return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`;
 }
@@ -299,22 +336,47 @@ function roleColor(role, custom, a, b) {
 
 function generatedJs(ast, meta, contract) {
   const astJson = JSON.stringify(ast, null, 2);
+  const fxGlow = ast.glow || { enabled: false, radius: 8, color: '#26F7FF', strength: 0.6 };
+  const fxParticles = ast.particles || { enabled: false, mode: 'aura', rate: 7, life: 1.4, size: 2.2, speed: 18, glow: 1.0, colors: ['#FFC14D', '#FFFFFF'] };
+  const fxInteraction = ast.interaction || { tilt: 0, shake: false, shortPress: 'none', longPress: 'none' };
+  const fxBounds = fxBoundsOf(ast);
+  const fxOwner = fxOwnerOfHash(meta.hash);
+  const fxColors = fxParticleColors(fxParticles, fxGlow.color);
+  const poolImport = fxParticles.enabled
+    ? "import { fxPoolUseFrame, fxPoolEmit, fxPoolSpawn, fxPoolDraw } from '../../../creatures/butterfly.js';\n"
+    : '';
   const source = `/**
- * ${meta.name} — 由 CyberPrism 元素工坊生成的手绘元素
+ * ${meta.name} — 由 ${meta.generator || 'CyberPrism 元素工坊'} 生成
  * 纯 Canvas2D，无第三方依赖。
  */
-export const meta = ${JSON.stringify({
+${poolImport}export const meta = ${JSON.stringify({
     kind: ELEMENT_KIND,
     style: 0,
     species: 0,
     id: meta.slug,
     uid: meta.uid,
     label: meta.name,
-    group: '手绘',
-    hint: '元素工坊手绘元素',
+    group: meta.group || '手绘',
+    hint: meta.hint || '元素工坊手绘元素',
   }, null, 2)};
 
 const AST = ${astJson};
+const DESIGN_W = Math.max(1, Number(AST.width) || 320);
+const DESIGN_H = Math.max(1, Number(AST.height) || 320);
+const DESIGN_SCALE = 320 / Math.max(DESIGN_W, DESIGN_H);
+const GLOW = ${JSON.stringify(fxGlow)};
+const PARTICLES = ${JSON.stringify(fxParticles)};
+const INTERACTION = ${JSON.stringify(fxInteraction)};
+const FX_OWNER = ${fxOwner};
+const FX_BOUNDS = ${JSON.stringify(fxBounds)};
+const FX_COLORS = ${JSON.stringify(fxColors)};
+const TWO_PI = Math.PI * 2;
+
+function rgbaHex(hex, alpha) {
+  const s = String(hex || '#26F7FF').replace('#', '');
+  if (s.length !== 6) return 'rgba(38,247,255,' + alpha + ')';
+  return 'rgba(' + parseInt(s.slice(0, 2), 16) + ',' + parseInt(s.slice(2, 4), 16) + ',' + parseInt(s.slice(4, 6), 16) + ',' + alpha + ')';
+}
 
 function drawPath(ctx, layer, alpha) {
   const points = layer.points || [];
@@ -380,7 +442,12 @@ export function draw(ctx, options = {}) {
   const tt = Number(options.tt) || 0;
   const alpha = Math.max(0, Math.min(1, Number(options.alpha ?? 1)));
   const motion = AST.motion || { type: 'none', amplitude: 0, speed: 1 };
-  const time = tt * speed + phase;
+  const fxGlow = GLOW;
+  const fxParticles = PARTICLES;
+  const fxInteraction = INTERACTION;
+  const fxOwner = Number.isFinite(Number(options.fxOwner)) ? Number(options.fxOwner) : FX_OWNER;
+  const fxBurst = Number.isFinite(Number(options.burstIntegral)) ? Number(options.burstIntegral) : 0;
+  const time = tt * speed + phase + (fxInteraction.shake ? 1.6 * fxBurst : 0);
   const amp = Number(motion.amplitude) || 0;
   let ox = 0, oy = 0, pulse = 1, rot = 0;
   if (motion.type === 'float') oy = Math.sin(time) * amp;
@@ -388,15 +455,69 @@ export function draw(ctx, options = {}) {
   else if (motion.type === 'pulse') pulse = 1 + Math.sin(time) * amp / 100;
   else if (motion.type === 'rotate') rot = Math.sin(time) * amp * Math.PI / 180;
   const tl = timelineAt(time);
-  const scale = size / 44;
+  const logicalScale = size / 44;
+  const scale = logicalScale * DESIGN_SCALE;
+  const fxGlowOn = Boolean(fxGlow && fxGlow.enabled) && options.glowEnabled !== false;
+  const tiltW = Number(fxInteraction.tilt) || 0;
+  const tiltRoll = tiltW ? 0.12 * Math.sin(time * 0.23 + 1.0) * tiltW : 0;
+  const tiltPitch = tiltW ? 0.10 * Math.sin(time * 0.37) * tiltW : 0;
+
+  // 96 颗共享粒子池：stateful 发射 / 积分 / 淡出；粒子生成后存屏幕坐标，不随倾斜。
+  if (fxParticles && fxParticles.enabled) {
+    const fxDt = typeof fxPoolUseFrame === 'function' ? fxPoolUseFrame(tt) : 0;
+    const fxCount = fxDt > 0 ? fxPoolEmit(fxOwner, fxParticles.rate, fxDt, true) : 0;
+    const B = FX_BOUNDS;
+    for (let i = 0; i < fxCount; i += 1) {
+      let px, py, vxDir, vyDir;
+      const mode = fxParticles.mode;
+      if (mode === 'rise') {
+        px = B.minX + Math.random() * Math.max(1, B.maxX - B.minX);
+        py = B.maxY - Math.random() * Math.min(18, Math.max(4, B.maxY - B.minY));
+        vxDir = (Math.random() - 0.5) * 0.5; vyDir = -1;
+      } else if (mode === 'orbit') {
+        const a = Math.random() * TWO_PI;
+        px = B.cx + Math.cos(a) * B.rx * 0.78; py = B.cy + Math.sin(a) * B.ry * 0.78;
+        vxDir = -Math.sin(a); vyDir = Math.cos(a) * 0.6;
+      } else if (mode === 'spark') {
+        const a = Math.random() * TWO_PI; const f = 0.68 + Math.random() * 0.36;
+        px = B.cx + Math.cos(a) * B.rx * f; py = B.cy + Math.sin(a) * B.ry * f;
+        vxDir = Math.cos(a); vyDir = Math.sin(a);
+      } else {
+        const a = Math.random() * TWO_PI;
+        px = B.cx + Math.cos(a) * B.rx * 1.06; py = B.cy + Math.sin(a) * B.ry * 1.06;
+        vxDir = Math.cos(a); vyDir = Math.sin(a);
+      }
+      const sp = fxParticles.speed * (0.55 + Math.random() * 0.65) * scale;
+      const sx = x + (px - DESIGN_W / 2) * scale;
+      const sy = y + (py - DESIGN_H / 2) * scale;
+      const cc = FX_COLORS[Math.floor(Math.random() * FX_COLORS.length)] || FX_COLORS[0];
+      const life = fxParticles.life * (0.75 + Math.random() * 0.5);
+      const psize = fxParticles.size * (0.7 + Math.random() * 0.6) * scale;
+      const grav = (mode === 'rise' ? 2.0 : 6.0) * scale;
+      fxPoolSpawn(fxOwner, sx, sy, vxDir * sp, vyDir * sp, life, Math.max(0.6, psize), grav, cc.r, cc.g, cc.b, Math.random() * TWO_PI);
+    }
+  }
+
   ctx.save();
-  ctx.translate(x + ox * scale + tl.x, y + oy * scale + tl.y);
+  ctx.translate(x + ox * logicalScale + tl.x, y + oy * logicalScale + tl.y);
+  if (tiltRoll || tiltPitch) {
+    ctx.rotate(tiltRoll);
+    ctx.scale(1, Math.cos(tiltPitch));
+  }
   ctx.scale(scale * pulse * tl.scale, scale * pulse * tl.scale);
   const totalRot = rot + tl.rotate * Math.PI / 180;
   if (totalRot) ctx.rotate(totalRot);
-  ctx.translate(-160, -160);
+  ctx.translate(-DESIGN_W / 2, -DESIGN_H / 2);
+  if (fxGlowOn) {
+    ctx.save();
+    ctx.shadowColor = rgbaHex(fxGlow.color, Math.max(0.25, Math.min(1, fxGlow.strength)));
+    ctx.shadowBlur = Math.max(1, fxGlow.radius * scale);
+    for (const layer of AST.layers || []) drawPath(ctx, layer, alpha * tl.opacity);
+    ctx.restore();
+  }
   for (const layer of AST.layers || []) drawPath(ctx, layer, alpha * tl.opacity);
   ctx.restore();
+  if (fxParticles && fxParticles.enabled) fxPoolDraw(ctx, fxOwner, fxParticles.glow);
 }
 
 /* __CYBERPRISM_RUNTIME_BEGIN__ */
@@ -408,15 +529,40 @@ export const CYBERPRISM_RUNTIME = ${JSON.stringify(contract)};
 
 function generatedCpp(ast, meta, contract) {
   const lines = [];
+  const designW = Math.max(1, Number(ast.width) || 320);
+  const designH = Math.max(1, Number(ast.height) || 320);
+  const designMax = Math.max(designW, designH);
+  const designScale = 320 / designMax;
+  const halfW = designW / 2;
+  const halfH = designH / 2;
+  const fxGlow = ast.glow || { enabled: false, radius: 8, color: '#26F7FF', strength: 0.6 };
+  const fxParticles = ast.particles || { enabled: false, mode: 'aura', rate: 7, life: 1.4, size: 2.2, speed: 18, glow: 1.0, colors: ['#FFC14D', '#FFFFFF'] };
+  const fxInteraction = ast.interaction || { tilt: 0, shake: false, shortPress: 'none', longPress: 'none' };
+  const fxBounds = fxBoundsOf(ast);
+  const fxOwner = fxOwnerOfHash(meta.hash);
+  const fxColors = fxParticleColors(fxParticles, fxGlow.color);
+  const fxPrefix = `FX_${meta.hash.toUpperCase()}`;
+  const fxTilt = Number(fxInteraction.tilt) || 0;
+  const fxShortGlow = fxInteraction.shortPress === 'glow';
+  const fxLongMirror = fxInteraction.longPress === 'mirror';
+  const fxLive = Boolean(fxParticles.enabled || fxGlow.enabled || fxShortGlow || fxLongMirror || fxTilt > 0 || fxInteraction.shake);
+  const fxGlowPass = Boolean(fxGlow.enabled || fxShortGlow);
   lines.push('/**');
-  lines.push(` * ${meta.name} — 由 CyberPrism 元素工坊生成的手绘元素。`);
+  lines.push(` * ${meta.name} — 由 ${meta.generator || 'CyberPrism 元素工坊'} 生成的矢量元素。`);
   lines.push(' * 由受限矢量 AST 自动生成，不依赖外部位图。');
   lines.push(' */');
   lines.push('#pragma once');
   lines.push('');
   lines.push('#include <math.h>');
+  if (fxLive) lines.push('#include "../../../../butterfly_live.h"');
   lines.push('');
   lines.push(`#define EL_UID_STUDIO_${meta.hash.toUpperCase()} "${meta.uid}"`);
+  if (fxParticles.enabled) {
+    lines.push(`static const int ${fxPrefix}_OWNER = ${fxOwner};`);
+    lines.push(`static const float ${fxPrefix}_COLORS[${fxColors.length}][3] = {`);
+    fxColors.forEach((c) => lines.push(`  { ${c.r.toFixed(4)}f, ${c.g.toFixed(4)}f, ${c.b.toFixed(4)}f },`));
+    lines.push('};');
+  }
   lines.push('');
   const layerArrays = [];
   const layers = (ast.layers || []).map((layer) => normalizeLayer(layer, ast.colors || {})).filter(Boolean);
@@ -486,8 +632,25 @@ function generatedCpp(ast, meta, contract) {
   lines.push(`static void ${contract.cppEntry}(int x, int y, int size, float tt, float speed, float phase) {`);
   lines.push('  if (size < 10) size = 10;');
   lines.push('  if (size > 160) size = 160;');
-  lines.push('  float scale = (float)size / 44.0f;');
-  lines.push('  float time = tt * speed + phase;');
+  lines.push('  float sizeScale = (float)size / 44.0f;');
+  if (fxLive) {
+    lines.push('  // 设备能力自动接入：IMU 倾斜 / 摇一摇、BOOT 短按辉光 / 长按镜像。');
+    lines.push('  float fxRoll = 0.0f, fxPitch = 0.0f;');
+    lines.push('  bflyLiveGetTilt(&fxRoll, &fxPitch);');
+    if (fxTilt > 0) lines.push(`  fxRoll *= ${fxTilt.toFixed(3)}f; fxPitch *= ${fxTilt.toFixed(3)}f;`);
+    else lines.push('  fxRoll = 0.0f; fxPitch = 0.0f;');
+    lines.push('  float fxCosR = cosf(fxRoll), fxSinR = sinf(fxRoll), fxCosP = cosf(fxPitch);');
+    lines.push(`  int fxMirror = ${fxLongMirror ? 'bflyLiveMirror()' : '1'};`);
+    if (fxShortGlow) {
+      lines.push('  int fxHaloOv = bflyLiveHaloOverride();');
+      lines.push(`  int fxGlowOn = fxHaloOv >= 0 ? (fxHaloOv > 0 ? 1 : 0) : ${fxGlow.enabled ? 1 : 0};`);
+      lines.push('  bflyLiveReportHalo(fxGlowOn);');
+    } else {
+      lines.push(`  int fxGlowOn = ${fxGlow.enabled ? 1 : 0};`);
+    }
+    if (fxInteraction.shake) lines.push('  float fxBurstI = bflyLiveBurstIntegral();');
+  }
+  lines.push(`  float time = tt * speed + phase${fxLive && fxInteraction.shake ? ' + 1.6f * fxBurstI' : ''};`);
   lines.push('  float pulse = 1.0f, rot = 0.0f, ox = 0.0f, oy = 0.0f;');
   const motion = ast.motion || { type: 'none', amplitude: 0 };
   const amp = Number(motion.amplitude) || 0;
@@ -499,20 +662,47 @@ function generatedCpp(ast, meta, contract) {
   else if (motion.type === 'rotate') lines.push(`  rot = sinf(time) * ${(amp * 0.0174533).toFixed(5)}f;`);
   lines.push('  float tlX = 0, tlY = 0, tlScale = 1, tlRot = 0, tlOpacity = 1;');
   if (tlEnabled) lines.push(`  ${tlPrefix}_at(time, tlX, tlY, tlScale, tlRot, tlOpacity);`);
-  lines.push('  float renderScale = scale * pulse * tlScale;');
+  lines.push(`  float renderScale = sizeScale * pulse * tlScale * ${designScale.toFixed(6)}f;`);
   lines.push('  float renderRot = rot + tlRot * 0.0174533f;');
   lines.push('  float cosR = cosf(renderRot), sinR = sinf(renderRot);');
   lines.push('  auto tx = [&](int px, int py, int &outX, int &outY) {');
-  lines.push('    float lx = (px - 160) * renderScale;');
-  lines.push('    float ly = (py - 160) * renderScale;');
-  lines.push('    outX = x + (int)(lx * cosR - ly * sinR + ox * scale + tlX);');
-  lines.push('    outY = y + (int)(lx * sinR + ly * cosR + oy * scale + tlY);');
+  lines.push(`    float lx = (px - ${halfW.toFixed(3)}f) * renderScale;`);
+  lines.push(`    float ly = (py - ${halfH.toFixed(3)}f) * renderScale;`);
+  lines.push('    float dx = lx * cosR - ly * sinR + ox * sizeScale + tlX;');
+  lines.push('    float dy = lx * sinR + ly * cosR + oy * sizeScale + tlY;');
+  if (fxLive) {
+    lines.push('    float trx = dx * fxCosR - dy * fxSinR;');
+    lines.push('    float tryp = (dx * fxSinR + dy * fxCosR) * fxCosP;');
+    lines.push('    float outXf = x + trx;');
+    lines.push('    if (fxMirror < 0) outXf = 2.0f * x - outXf;');
+    lines.push('    outX = (int)lroundf(outXf);');
+    lines.push('    outY = (int)lroundf(y + tryp);');
+  } else {
+    lines.push('    outX = x + (int)(dx);');
+    lines.push('    outY = y + (int)(dy);');
+  }
   lines.push('  };');
+
+  // 辉光：在主体前铺 3 层椭圆光晕；BOOT 短按通过 fxGlowOn 开关。
+  if (fxLive && fxGlowPass) {
+    const glowRgb = hexToRgb(fxGlow.color);
+    const gr = Math.max(6, Math.max(fxBounds.rx, fxBounds.ry) + Number(fxGlow.radius || 8));
+    const strength = clamp(Number(fxGlow.strength) || 0.62, 0.15, 1);
+    lines.push('  if (fxGlowOn) {');
+    lines.push(`    int gcx, gcy; tx(${Math.round(fxBounds.cx)}, ${Math.round(fxBounds.cy)}, gcx, gcy);`);
+    lines.push(`    int gr = (int)(${gr.toFixed(2)}f * renderScale); if (gr < 3) gr = 3;`);
+    lines.push(`    uint16_t fgC = sceneRGB(${glowRgb.join(', ')});`);
+    lines.push(`    sceneCircle(gcx, gcy, gr * 14 / 10, sceneMix(sceneRGB(0, 0, 0), fgC, ${(0.10 * strength).toFixed(3)}f));`);
+    lines.push(`    sceneCircle(gcx, gcy, gr, sceneMix(sceneRGB(0, 0, 0), fgC, ${(0.17 * strength).toFixed(3)}f));`);
+    lines.push(`    sceneCircle(gcx, gcy, gr * 7 / 10, sceneMix(sceneRGB(0, 0, 0), fgC, ${(0.26 * strength).toFixed(3)}f));`);
+    lines.push('  }');
+  }
   layerArrays.forEach(({ name, layer, count }, index) => {
     if (count < 2) return;
     const stroke = layer.stroke ? `sceneRGB(${hexToRgb(layer.stroke).join(', ')})` : '0';
     const fill = layer.fill ? `sceneRGB(${hexToRgb(layer.fill).join(', ')})` : '0';
     const opacity = clamp(Number(layer.opacity ?? 1), 0.05, 1);
+    const strokePx = Math.max(1, Math.round((Number(layer.width) || 1) * designScale));
     lines.push(`  // 图层 ${index + 1}`);
     lines.push('  {');
     lines.push(`    const float lOpacity = ${opacity.toFixed(3)}f * tlOpacity;`);
@@ -534,20 +724,64 @@ function generatedCpp(ast, meta, contract) {
       lines.push('    if (lOpacity < 0.999f) strokeC = sceneMix(strokeC, sceneRGB(0, 0, 0), 1.0f - lOpacity);');
       lines.push(`    for (int i = 1; i < ${count}; i++) {`);
       lines.push(`      int ax, ay, bx, by; tx(${name}[(i - 1) * 2], ${name}[(i - 1) * 2 + 1], ax, ay); tx(${name}[i * 2], ${name}[i * 2 + 1], bx, by);`);
-      lines.push(`      for (int w = 0; w < ${Math.max(1, Math.round(Number(layer.width) || 1))}; w++) sceneLine(ax, ay + w, bx, by + w, strokeC);`);
+      lines.push(`      for (int w = 0; w < ${strokePx}; w++) sceneLine(ax, ay + w, bx, by + w, strokeC);`);
       lines.push('    }');
       if (layer.closed) {
         lines.push(`    int ax, ay, bx, by; tx(${name}[${(count - 1) * 2}], ${name}[${(count - 1) * 2 + 1}], ax, ay); tx(${name}[0], ${name}[1], bx, by);`);
-        lines.push(`    for (int w = 0; w < ${Math.max(1, Math.round(Number(layer.width) || 1))}; w++) sceneLine(ax, ay + w, bx, by + w, strokeC);`);
+        lines.push(`    for (int w = 0; w < ${strokePx}; w++) sceneLine(ax, ay + w, bx, by + w, strokeC);`);
       }
     }
     lines.push('  }');
   });
+
+  // 96 颗共享粒子池（owner 专属；与内置蝴蝶共用同一池）。
+  if (fxParticles.enabled) {
+    const B = fxBounds;
+    const mode = fxParticles.mode;
+    const colorsName = `${fxPrefix}_COLORS`;
+    lines.push('  // 96 颗共享粒子池：按 FX 配置持续发射，生成后存屏幕坐标。');
+    lines.push('  float fxDt = bflyPoolUseFrame((float)tt);');
+    lines.push(`  int fxN = bflyPoolEmit(${fxPrefix}_OWNER, ${Number(fxParticles.rate).toFixed(2)}f, fxDt, true);`);
+    lines.push('  static uint32_t fxs = 0x9E3779B1u;');
+    lines.push('  auto fr = [&]() { fxs ^= fxs << 13; fxs ^= fxs >> 17; fxs ^= fxs << 5; return (float)((fxs >> 8) & 0xFFFFu) / 65536.0f; };');
+    lines.push('  for (int i = 0; i < fxN; i++) {');
+    lines.push('    float px, py, vdx, vdy;');
+    if (mode === 'rise') {
+      lines.push(`    px = ${B.minX.toFixed(2)}f + fr() * ${Math.max(1, B.maxX - B.minX).toFixed(2)}f;`);
+      lines.push(`    py = ${B.maxY.toFixed(2)}f - fr() * fminf(18.0f, fmaxf(4.0f, ${(B.maxY - B.minY).toFixed(2)}f));`);
+      lines.push('    vdx = (fr() - 0.5f) * 0.5f; vdy = -1.0f;');
+    } else if (mode === 'orbit') {
+      lines.push('    float fa = fr() * 6.2831853f;');
+      lines.push(`    px = ${B.cx.toFixed(2)}f + cosf(fa) * ${B.rx.toFixed(2)}f * 0.78f;`);
+      lines.push(`    py = ${B.cy.toFixed(2)}f + sinf(fa) * ${B.ry.toFixed(2)}f * 0.78f;`);
+      lines.push('    vdx = -sinf(fa); vdy = cosf(fa) * 0.6f;');
+    } else if (mode === 'spark') {
+      lines.push('    float fa = fr() * 6.2831853f; float ff = 0.68f + fr() * 0.36f;');
+      lines.push(`    px = ${B.cx.toFixed(2)}f + cosf(fa) * ${B.rx.toFixed(2)}f * ff;`);
+      lines.push(`    py = ${B.cy.toFixed(2)}f + sinf(fa) * ${B.ry.toFixed(2)}f * ff;`);
+      lines.push('    vdx = cosf(fa); vdy = sinf(fa);');
+    } else {
+      lines.push('    float fa = fr() * 6.2831853f;');
+      lines.push(`    px = ${B.cx.toFixed(2)}f + cosf(fa) * ${B.rx.toFixed(2)}f * 1.06f;`);
+      lines.push(`    py = ${B.cy.toFixed(2)}f + sinf(fa) * ${B.ry.toFixed(2)}f * 1.06f;`);
+      lines.push('    vdx = cosf(fa); vdy = sinf(fa);');
+    }
+    lines.push('    int spx, spy; tx((int)px, (int)py, spx, spy);');
+    lines.push(`    float fs = ${Number(fxParticles.speed).toFixed(2)}f * (0.55f + fr() * 0.65f) * renderScale;`);
+    lines.push(`    int ci = (int)(fr() * ${fxColors.length}); if (ci >= ${fxColors.length}) ci = ${fxColors.length - 1};`);
+    lines.push(`    float flife = ${Number(fxParticles.life).toFixed(2)}f * (0.75f + fr() * 0.5f);`);
+    lines.push(`    float fsize = ${Number(fxParticles.size).toFixed(2)}f * (0.7f + fr() * 0.6f) * renderScale;`);
+    lines.push(`    float fgrav = ${mode === 'rise' ? '2.0f' : '6.0f'} * renderScale;`);
+    lines.push(`    bflyPoolSpawn(${fxPrefix}_OWNER, (float)spx, (float)spy, vdx * fs, vdy * fs, flife, fsize < 0.6f ? 0.6f : fsize, fgrav, ${colorsName}[ci][0], ${colorsName}[ci][1], ${colorsName}[ci][2], fr() * 6.2831853f);`);
+    lines.push('  }');
+    lines.push(`  bflyPoolDrawOwner(${fxPrefix}_OWNER, ${Number(fxParticles.glow).toFixed(2)}f);`);
+  }
+
   lines.push('}');
   return lines.join('\n') + '\n';
 }
 
-function buildArtifacts(ast, name, categoryInput) {
+function buildArtifacts(ast, name, categoryInput, options = {}) {
   const categoryPath = String(categoryInput || '')
     .split('/').map((part) => part.trim()).filter(Boolean);
   if (!categoryPath.length) throw new Error('请至少填写一级分类');
@@ -559,7 +793,11 @@ function buildArtifacts(ast, name, categoryInput) {
   if (!ast.layers.length) throw new Error('请先绘制至少一个图层');
   const displayName = String(name).trim().slice(0, 40);
   const slug = `${slugify(displayName)}-${stableHash(displayName + categoryPath.join('/'))}`;
-  const uid = createElementUid(categoryPath);
+  // AI 创意重新生成已有元素时传入原 UID：保持元素身份、C++ 函数名和注册关系不变，
+  // 文件名仍由名称 + 分类决定，因此同一元素覆盖后不会产生新的 UID / 源码路径。
+  const uid = options.uid && validElementUidForCategory(options.uid, categoryPath)
+    ? String(options.uid)
+    : createElementUid(categoryPath);
   const hash = stableHash(uid);
   const fn = `elStudio${hash}`;
   const jsPath = `custom/${slug}.js`;
@@ -582,16 +820,19 @@ function buildArtifacts(ast, name, categoryInput) {
       { builtin: 'phase' },
     ],
     display: {
-      icon: '✎',
+      icon: String(options.icon || '✎').slice(0, 8),
       accent,
-      summary: '手绘 · {size}px',
+      summary: String(options.summary || '手绘 · {size}px').slice(0, 60),
     },
     params: [
       { key: 'size', label: '大小', type: 'number', min: 10, max: 160, step: 1, default: 44, ui: { control: 'slider', width: 'full', unit: 'px' } },
       { key: 'speed', label: '动画速度', type: 'number', min: 0.1, max: 3, step: 0.1, default: clamp(Number(ast.motion?.speed) || 1, 0.1, 3), ui: { control: 'slider', width: 'full', unit: 'x' } },
     ],
   };
-  const meta = { name: displayName, slug, uid, hash };
+  const hint = String(options.hint || '元素工坊手绘元素').slice(0, 80);
+  const group = String(options.group || '手绘').slice(0, 40);
+  const generator = String(options.generator || 'CyberPrism 元素工坊').slice(0, 60);
+  const meta = { name: displayName, slug, uid, hash, hint, group, generator };
   const js = generatedJs(ast, meta, contract);
   const cpp = generatedCpp(ast, meta, contract);
   const astText = JSON.stringify(ast, null, 2);
@@ -599,13 +840,13 @@ function buildArtifacts(ast, name, categoryInput) {
     format: 'CyberPrism Element Package',
     version: 1,
     createdAt: new Date().toISOString(),
-    generator: 'CyberPrism Element Studio',
+    generator,
     elements: [{
       uid,
       sourceUid: uid,
       id: slug,
       name: displayName,
-      hint: '元素工坊手绘元素',
+      hint,
       kind: ELEMENT_KIND,
       style: 0,
       species: 0,
@@ -615,7 +856,7 @@ function buildArtifacts(ast, name, categoryInput) {
   };
   const entries = [
     { name: 'manifest.json', data: JSON.stringify(manifest, null, 2) },
-    { name: 'README.txt', data: `CyberPrism 元素包\n\n元素：${displayName}\n由元素工坊生成；包含可编辑 AST、JS 与 C++ 源码。\n` },
+    { name: 'README.txt', data: `CyberPrism 元素包\n\n元素：${displayName}\n由${generator}生成；包含可编辑 AST、JS 与 C++ 源码。\n` },
     { name: 'ast.json', data: astText },
     { name: `js/${jsPath}`, data: js },
     { name: `cpp/${cppPath}`, data: cpp },
@@ -1001,6 +1242,14 @@ function buildSpriteArtifacts(ast, name, categoryInput, frames, dataUrls) {
   };
 }
 
+
+/**
+ * 由受限矢量 AST 构建可直接导入的元素包（JS / C++ / UID / CPE）。
+ * 供元素工坊与 AI 创意共用。
+ */
+export function buildElementPackageFromAst(ast, name, categoryInput, options = {}) {
+  return buildArtifacts(ast, name, categoryInput, options);
+}
 
 export function openElementStudio({ onImport } = {}) {
   const previous = document.querySelector('.es-overlay');

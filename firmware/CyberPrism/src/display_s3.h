@@ -21,4 +21,7 @@ void displayS3Present();
 /* 是否已经由帧缓冲模式接管 */
 bool displayS3Active();
 
+/* 运行时缩放铺满：320×320 源帧缓冲 → 当前面板分辨率 */
+void displayS3SetScaleFill(bool on);
+
 #endif

@@ -24,10 +24,16 @@
 #include "effects/curve.h"
 #include "effects/shape_particles.h"
 #include "effects/tickring.h"
+#include "effects/particle_clock.h"
+#include "effects/music_ring.h"
+#include "effects/snowfall.h"
+#include "effects/autumn_tree.h"
 
 /* 生物 */
 #include "creatures/fish/fish.h"
 #include "creatures/jellyfish.h"
+#include "creatures/butterfly.h"
+#include "creatures/clay_fish.h"
 
 /* 建筑 */
 #include "architecture/house.h"

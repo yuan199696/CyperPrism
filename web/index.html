@@ -22,6 +22,8 @@
   <link rel="stylesheet" href="css/tutorial.css">
   <link rel="stylesheet" href="css/diy.css">
   <link rel="stylesheet" href="css/enclosure.css">
+  <link rel="stylesheet" href="css/model-viewer.css">
+  <link rel="stylesheet" href="css/ai.css">
 </head>
 <body>
   <header class="topbar">
@@ -242,6 +244,26 @@
                 <input id="simBrightness" type="range" min="15" max="100" step="1" value="100">
                 <b id="simBrightnessValue">100%</b>
               </label>
+              <label class="sim-control sim-control-mask" for="simMaskSide">
+                <span>圆角遮罩</span>
+                <select id="simMaskSide">
+                  <option value="0">关闭</option>
+                  <option value="1">上</option>
+                  <option value="2">下</option>
+                  <option value="3">左</option>
+                  <option value="4">右</option>
+                  <option value="5">全部</option>
+                </select>
+              </label>
+              <label class="sim-control sim-control-mask" for="simMaskPercent">
+                <span>遮罩面积</span>
+                <input id="simMaskPercent" type="range" min="0" max="20" step="1" value="4">
+                <b id="simMaskPercentValue">4%</b>
+              </label>
+              <label class="sim-control sim-control-check" for="simScaleFill" title="关闭：按面板原生分辨率绘制；开启：320×320 场景缩放铺满当前面板，适合其他分辨率，画质较低">
+                <input id="simScaleFill" type="checkbox">
+                <span>缩放铺满</span>
+              </label>
               <div class="sim-views" role="group" aria-label="视角预设">
                 <button class="sim-chip" type="button" data-view="front">正视</button>
                 <button class="sim-chip is-active" type="button" data-view="hero">45°</button>
@@ -312,7 +334,7 @@
                 <div class="tool-copy">
                   <div class="tool-title-line">
                     <b>ESP32 core</b>
-                    <label class="core-mirror-toggle" id="flashMirrorRow" hidden title="开启后 ESP32 核心与工具链走国内镜像；ESP8266 与 TFT_eSPI 仍走官方源">
+                    <label class="core-mirror-toggle" id="flashMirrorRow" hidden title="开启后 ESP32 核心与工具链优先走国内镜像；国内源失败会自动回退官方源；ESP8266 与 TFT_eSPI 仍走官方源">
                       <input id="flashMirrorCn" type="checkbox" aria-label="使用 ESP32 国内镜像">
                       <span class="track" aria-hidden="true"></span>
                       <span class="core-mirror-label">国内镜像</span>
@@ -339,10 +361,22 @@
                   <button class="tool-btn" type="button" data-action="local" data-tool="lib" title="选择本地下载的 TFT_eSPI 库 ZIP">本地安装</button>
                 </div>
               </div>
+              <div class="tool-row" data-tool="gfx" id="flashGfxRow" hidden>
+                <span class="dot"></span>
+                <div class="tool-copy"><b>GFX Library for Arduino</b><span>CO5300 QSPI 显示库 · 1.7.0</span></div>
+                <em>—</em>
+                <div class="tool-actions">
+                  <button class="tool-btn" type="button" data-action="copy" data-tool="gfx" title="复制 GFX Library 1.7.0 下载链接">复制链接</button>
+                  <button class="tool-btn" type="button" data-action="command" data-tool="gfx" title="复制 GFX Library 安装命令">命令安装</button>
+                  <button class="tool-btn" type="button" data-action="install" data-tool="gfx" title="单独安装或修复 GFX Library">安装</button>
+                  <button class="tool-btn" type="button" data-action="local" data-tool="gfx" title="选择本地下载的 GFX Library ZIP">本地安装</button>
+                </div>
+              </div>
             </div>
             <input type="file" id="toolFileCli" hidden accept=".zip,.tar.gz,.tgz,.exe,.bin">
             <input type="file" id="toolFileCore" hidden accept=".tar.bz2,.tar.gz,.tgz,.zip">
             <input type="file" id="toolFileLib" hidden accept=".zip">
+            <input type="file" id="toolFileGfx" hidden accept=".zip">
             <div class="flash-cache">
               <div class="flash-cache-head">
                 <span class="flash-step">CACHE</span>
@@ -425,6 +459,7 @@
                 <select id="flashCoreVersion">
                   <option value="2.0.17" selected>2.0.17（推荐，轻量）</option>
                   <option value="3.0.7">3.0.7</option>
+                  <option value="3.3.12">3.3.12（Waveshare AMOLED 必需）</option>
                   <option value="3.3.13">3.3.13</option>
                   <option value="4.0.0">4.0.0（统一核心，约 2.3GB）</option>
                 </select>
@@ -507,6 +542,10 @@
               </label>
             </div>
 
+            <p class="flash-note flash-amoled-note" id="flashAmoledNote" hidden>
+              CO5300 2.16″ AMOLED 固定 480×480 QSPI，需要 ESP32-S3 + PSRAM。接线：SCLK 12 / D0 11 / D1 13 / D2 14 / D3 21 / CS 10 / RST 9；VBAT 必须接 3.7–4.5V（不能直接接 3.3V）。
+            </p>
+
             <div class="flash-switches">
               <div class="flash-psram-wrap">
                 <label class="flash-switch" id="flashPsramSwitch">
@@ -521,10 +560,14 @@
                   <p>3、ESP32-S3 开启时按 8MB OPI（N16R8 / WROOM-2）编译。</p>
                 </div>
               </div>
-              <label class="flash-switch">
-                <input id="flashMirror" type="checkbox" checked>
-                <span class="track" aria-hidden="true"></span>
-                <span>棱镜镜像</span>
+              <label class="flash-switch flash-mirror-select">
+                <span>镜像方向</span>
+                <select id="flashMirrorMode">
+                  <option value="none">关闭</option>
+                  <option value="x">左右镜像</option>
+                  <option value="y">上下镜像</option>
+                  <option value="xy">上下左右镜像</option>
+                </select>
               </label>
               <label class="flash-switch">
                 <input id="flashInversion" type="checkbox">
@@ -777,6 +820,10 @@
             <span>场景名称</span>
             <input id="sceneEditName" type="text" maxlength="40" placeholder="例如：深海鱼缸">
           </label>
+          <label class="scene-edit-field">
+            <span>场景展示 ID</span>
+            <input id="sceneEditSceneId" type="text" maxlength="32" spellcheck="false" placeholder="例如：deep-reef">
+          </label>
           <div class="scene-edit-field">
             <span>分类</span>
             <div class="scene-category-picker" id="sceneEditCategoryPicker" role="group" aria-label="场景分类"></div>
@@ -938,6 +985,9 @@
           </aside>
           <section class="enc-library-preview">
             <div class="enc-library-canvas-host" id="encLibraryCanvasHost"></div>
+            <div class="enc-special-preview" id="encSpecialPreview" hidden>
+              <img id="encSpecialImage" alt="Waveshare 2.16 AMOLED 可调俯仰外壳预览">
+            </div>
             <div class="enc-library-info">
               <div class="enc-library-title-row">
                 <h3 id="encLibraryName">—</h3>
@@ -946,10 +996,12 @@
               <p id="encLibraryDesc"></p>
               <div class="enc-library-actions">
                 <a class="btn btn-primary btn-sm" id="encLibraryDownload" download href="#">下载 3MF</a>
+                <button class="btn btn-secondary btn-sm" id="encLibraryAssemble" type="button" hidden>交互装配</button>
                 <button class="btn btn-secondary btn-sm" id="encLibraryEdit" type="button">二次编辑</button>
               </div>
               <div class="enc-spec" id="encLibrarySpec"></div>
               <div class="enc-legend" id="encLibraryLegend"></div>
+              <p class="enc-library-tip" id="encLibraryTip" hidden>点击任意 STL 右侧的「3D 预览」可旋转、缩放查看独立模型；点击「交互装配」可逐步查看卡扣装配、爆炸图与俯仰演示。</p>
               <div class="enc-library-files" id="encLibraryFiles"></div>
             </div>
           </section>
@@ -1134,6 +1186,85 @@
     <path class="guide-current" id="deviceGuideCurrentB" d=""></path>
   </svg>
   <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
+
+  <div class="mv-overlay" id="stlViewerOverlay" hidden>
+    <div class="mv-modal" role="dialog" aria-modal="true" aria-labelledby="stlViewerTitle">
+      <header class="mv-head">
+        <div>
+          <p class="eyebrow">STL Preview · Interactive 3D</p>
+          <h2 id="stlViewerTitle">3D 预览</h2>
+        </div>
+        <button class="icon-btn" id="stlViewerClose" type="button" aria-label="关闭 STL 3D 预览">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+        </button>
+      </header>
+      <div class="mv-body">
+        <div class="mv-canvas-wrap">
+          <canvas id="stlViewerCanvas" width="960" height="640" aria-label="STL 模型动态预览"></canvas>
+          <div class="mv-canvas-tools">
+            <span>拖动旋转 · 滚轮缩放</span>
+            <button class="mv-tool" id="stlViewerReset" type="button">重置视角</button>
+            <button class="mv-tool is-active" id="stlViewerAuto" type="button">自动旋转</button>
+          </div>
+        </div>
+        <aside class="mv-side">
+          <p class="eyebrow" id="stlViewerFile">—</p>
+          <p class="mv-desc" id="stlViewerDesc">—</p>
+          <div class="mv-stats" id="stlViewerStats"></div>
+          <div class="mv-legend"><span><i id="stlViewerSwatch"></i><span id="stlViewerColorName">分件颜色</span></span></div>
+          <p class="mv-hint">拖动旋转模型，滚轮缩放；「自动旋转」可开关慢速展示。该预览直接读取下载的 STL 网格。</p>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <div class="mv-overlay" id="assemblyOverlay" hidden>
+    <div class="mv-modal mv-modal-wide" role="dialog" aria-modal="true" aria-labelledby="assemblyTitle">
+      <header class="mv-head">
+        <div>
+          <p class="eyebrow">Assembly Guide · Interactive</p>
+          <h2 id="assemblyTitle">交互装配示意</h2>
+        </div>
+        <button class="icon-btn" id="assemblyClose" type="button" aria-label="关闭交互装配示意">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+        </button>
+      </header>
+      <div class="as-body">
+        <div class="mv-canvas-wrap as-canvas-wrap">
+          <canvas id="assemblyCanvas" width="1000" height="660" aria-label="可交互装配模型"></canvas>
+          <div class="mv-canvas-tools">
+            <span>拖动旋转 · 滚轮缩放</span>
+            <button class="mv-tool" id="assemblyReset" type="button">重置视角</button>
+            <button class="mv-tool" id="assemblyAuto" type="button">自动旋转</button>
+          </div>
+        </div>
+        <aside class="as-side">
+          <div class="as-step-list" id="assemblySteps" role="tablist" aria-label="装配步骤"></div>
+          <div class="as-step-copy">
+            <p class="eyebrow" id="assemblyStepIndex">STEP 01 / 06</p>
+            <h3 id="assemblyStepTitle">—</h3>
+            <p id="assemblyStepDesc">—</p>
+          </div>
+          <div class="as-controls">
+            <label class="as-range"><span>爆炸视图 <em id="assemblyExplodeValue">0%</em></span><input id="assemblyExplode" type="range" min="0" max="100" value="0"></label>
+            <label class="as-range"><span>俯仰角度 <em id="assemblyTiltValue">25°</em></span><input id="assemblyTilt" type="range" min="15" max="55" value="25"></label>
+            <div class="as-row">
+              <div class="as-segment" id="assemblyPrismSize" role="group" aria-label="棱镜尺寸">
+                <button type="button" data-size="30" class="is-active">30 mm</button>
+                <button type="button" data-size="40">40 mm</button>
+              </div>
+              <button class="mv-tool" id="assemblyPlay" type="button">自动演示</button>
+            </div>
+            <div class="as-nav">
+              <button class="btn btn-secondary btn-sm" id="assemblyPrev" type="button">上一步</button>
+              <button class="btn btn-primary btn-sm" id="assemblyNext" type="button">下一步</button>
+            </div>
+          </div>
+          <div class="as-legend" id="assemblyLegend"></div>
+        </aside>
+      </div>
+    </div>
+  </div>
 
   <script type="module" src="js/app.js"></script>
   <script type="module" src="js/enclosure.js"></script>

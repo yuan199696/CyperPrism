@@ -7,6 +7,8 @@
  * folder at `/apps/...`, so adding or removing an app folder is enough — no
  * core file edits.
  */
+import { augmentButterflyApp } from '/apps/elements/creatures/butterfly-scene.js';
+import { augmentElementSceneApp } from '/apps/elements/element-scene-config.js';
 
 export const PALETTE = [
   '#26F7FF',
@@ -50,6 +52,10 @@ export function loadApps() {
           console.warn(`[apps] ${item.id || item.url} 缺少 id / createScene，已跳过`);
           continue;
         }
+        // 单蝴蝶自定义场景：补上首页调参控件，并把 draft 配置写回 custom spec。
+        augmentButterflyApp(app);
+        // 单元素 DIY 场景（橡皮泥鱼群 / 粒子时钟 / 音乐频谱环）：同样补全员配置。
+        augmentElementSceneApp(app);
         loaded.push(app);
       } catch (err) {
         console.warn(`[apps] ${item.id || item.url} 加载失败`, err);
@@ -87,6 +93,7 @@ export function controlsFor(app) {
 
 export const FILTERS = [
   { id: 'all', label: '全部' },
+  { id: '3D', label: '3D' },
   { id: 'motion', label: '动态' },
   { id: 'text', label: '文字' },
   { id: 'system', label: '系统' },
