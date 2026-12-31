@@ -28,6 +28,7 @@
 #include "effects/music_ring.h"
 #include "effects/snowfall.h"
 #include "effects/autumn_tree.h"
+#include "effects/keyboard_typing.h"
 
 /* 生物 */
 #include "creatures/fish/fish.h"

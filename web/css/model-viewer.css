@@ -472,3 +472,113 @@
     height: min(46vh, 340px);
   }
 }
+
+/* hover structure inspector (STL preview + interactive assembly) */
+.mv-hover-tip {
+  position: absolute;
+  z-index: 8;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(300px, calc(100% - 24px));
+  padding: 10px 12px 11px;
+  border: 1px solid rgba(126, 255, 224, 0.32);
+  border-radius: 11px;
+  background: rgba(4, 13, 18, 0.94);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(10px);
+  color: #e9fff9;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 12px;
+  line-height: 1.5;
+  pointer-events: none;
+  user-select: none;
+}
+
+.mv-hover-tip[hidden] {
+  display: none;
+}
+
+.mv-hover-tip .mht-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 5px;
+}
+
+.mv-hover-tip .mht-name {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #fff;
+}
+
+.mv-hover-tip .mht-tag {
+  flex: none;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 8.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #7effe0;
+  opacity: 0.8;
+}
+
+.mv-hover-tip .mht-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  color: rgba(220, 245, 240, 0.72);
+}
+
+.mv-hover-tip .mht-row b {
+  color: #eafff9;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.mv-hover-tip .mht-desc {
+  margin: 5px 0 0;
+  padding-top: 5px;
+  border-top: 1px dashed rgba(126, 255, 224, 0.14);
+  color: rgba(224, 247, 241, 0.72);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.mv-hover-tip .mht-sep {
+  height: 1px;
+  margin: 7px 0 6px;
+  background: rgba(126, 255, 224, 0.15);
+}
+
+.mv-hover-tip .mht-sub {
+  margin: 0 0 3px;
+  color: rgba(126, 255, 224, 0.78);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mv-hover-tip .mht-neighbor {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  color: rgba(220, 245, 240, 0.72);
+}
+
+.mv-hover-tip .mht-neighbor b {
+  color: #eafff9;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.mv-hover-tip .mht-note {
+  margin: 5px 0 0;
+  color: rgba(200, 225, 220, 0.48);
+  font-size: 10px;
+  line-height: 1.45;
+}

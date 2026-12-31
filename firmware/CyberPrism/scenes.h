@@ -82,7 +82,7 @@ struct AppState {
   char     custom[300];  // 原始 spec，持久化和 /api/status 返回用
   char     bflyCfg[800]; // 呼吸蝴蝶全屏场景：99 项 float 配置 CSV（来自首页场景参数）
   uint16_t bflySize;     // 首页「蝴蝶大小」；0 = 使用场景 / 元素自己的默认大小
-  uint8_t  elemCfgKind;  // 首页单元素场景参数：0 无 / 1 clay-fish / 2 particle-clock / 3 music-ring / 4 snowfall / 5 autumn-tree
+  uint8_t  elemCfgKind;  // 首页单元素场景参数：0 无 / 1 clay-fish / 2 particle-clock / 3 music-ring / 4 snowfall / 5 autumn-tree / 6 keyboard-typing
   char     elemCfg[520]; // 对应元素的 float 配置 CSV（顺序见 element_scene_cfg.h）
 };
 

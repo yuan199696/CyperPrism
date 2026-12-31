@@ -1,0 +1,97 @@
+# Waveshare 2.16 Tilt Dock · v4 device tray (screen up)
+# Rebuilt from true solids: outer block minus real cavity / windows, then unioned
+# bosses, lever, sockets and cover ledges (all overlaps are volumetric).
+units("mm")
+
+def rd(d) = d * pi / 180
+def ann(rin, rout, a0, a1, n=30) = [(rin * sin(a0 + (a1 - a0) * i / n), rin * cos(a0 + (a1 - a0) * i / n)) for i in range(n + 1)] + [(rout * sin(a1 - (a1 - a0) * i / n), rout * cos(a1 - (a1 - a0) * i / n)) for i in range(n + 1)]
+def sector(x0, x1, rin, rout, a0, a1, n=30) = extrude2d(ann(rin, rout, rd(a0), rd(a1), n), 0, x1 - x0) | rot(90, 0, 90) | move(x0, 0, 0)
+# v8.0: the separate prism holder is removed. Four LOW L-shaped corner guides
+# are integrated into the tray top and cradle the 40 mm prism directly.
+# Prism occupies x/y +/-20.0; guides inner faces at +/-20.4 (0.40 mm/side gap).
+# Each L leg: 7.6 mm long x 1.6 mm thick x 5.0 mm tall (v8.7: z13.1..18.1), omitting
+# the middle 28.8 mm of every side so the prism is viewed with minimal occlusion.
+# The legs straddle the window edge (x/y=21): 1.0 mm sits on the top plate and
+# only 0.6 mm overhangs into the 42 mm window.  No peg sockets remain.
+def guide_x(sx, sy) = box(7.6, 1.6, 5.0, at=(sx * 18.2, sy * 21.2, 0), z0=13.1)
+def guide_y(sx, sy) = box(1.6, 7.6, 5.0, at=(sx * 21.2, sy * 18.2, 0), z0=13.1)
+def ledge(xc, sy) = [
+  box(6, 2.0, 2.3, at=(xc, sy * 26.2, 0), z0=-10.5),
+  box(6, 1.3, 1.2, at=(xc, sy * 25.85, 0), z0=-11.7)
+]
+
+# 1) hollow tray: 2.4 mm walls, 2.7 mm top bezel, 42 x 42 screen opening, six ports
+_cavity = box(46.6, 46.6, 23.9, at=(0, 0, 0), z0=-11.9)
+_screen_open = box(42, 42, 2.8, at=(0, 0, 0), z0=11.9)
+_windows = union([
+  # front USB-C notch (x +-8, wall y -25.7..-23.3)
+  box(16, 4, 23.9, at=(0, -24.5, 0), z0=-11.9),
+  # back button bay (x +-15)
+  box(30, 4, 23.9, at=(0, 24.5, 0), z0=-11.9),
+  # v8.5 maximum MIC windows: the rear/small windows become the same 18.5 x 20 mm
+  # as the front big ones.  Rear window: y +4.8..+23.3, z -10..10 (18.5 x 20).
+  # It stops 0.3 mm clear of the pivot boss / right hub (r4.5 around y0,z0) and
+  # ends exactly at the back-wall inner face (y23.3), which remains intact; top/
+  # bottom rails remain 1.9 mm.  Front big window stays y -23..-4.5, z -10..10.
+  # left wall: MIC2 rear big window (y 4.8..23.3, z -10..10), microSD front big window (y -23..-4.5, z -10..10)
+  box(4, 18.5, 20, at=(-24.5, 14.05, 0), z0=-10),
+  box(4, 18.5, 20, at=(-24.5, -13.75, 0), z0=-10),
+  # right wall: MIC1 rear big window (y 4.8..23.3, z -10..10), speaker front big window (y -23..-4.5, z -10..10)
+  box(4, 18.5, 20, at=(24.5, 14.05, 0), z0=-10),
+  box(4, 18.5, 20, at=(24.5, -13.75, 0), z0=-10),
+])
+# v8.7: top rim/top plate lowered by 1.5 mm (z14.6 -> 13.1) so the screen face
+# sits 1.5 mm higher relative to the shell top edge (feedback: screen was low).
+# Top plate is now 1.1 mm thick (underside 12.0); the four low prism guides move
+# down 1.5 mm with it and stay 5.0 mm tall (z13.1..18.1).
+_body = box(51.4, 51.4, 25.0, at=(0, 0, 0), z0=-11.9) | cut(union([_cavity, _screen_open, _windows]))
+
+# 2) details unioned into the shell (each overlaps the wall / plate / boss)
+_cradles = union([
+  guide_x(-1, -1), guide_y(-1, -1), guide_x(1, -1), guide_y(1, -1),
+  guide_x(-1, 1), guide_y(-1, 1), guide_x(1, 1), guide_y(1, 1),
+])
+# pivot bosses extended 0.9 mm INTO the side walls so the union is volumetric
+_bosses = union([
+  # v8.3: viewer-left (+X) is the hollow axle for the push-in side cap;
+  # viewer-right (-X) is the solid hub carrying the adjustable ear/lever.
+  pipe(4.5, 1.8, 8.7, axis=x, at=(29.15, 0, 0)),
+  # solid pivot: a hollow pipe here would be capped by the wall and the lever
+  # hub, trapping a closed internal cavity (an unwanted 2nd shell).
+  cyl(4.5, 11.2, axis=x, at=(-30.4, 0, 0)),
+])
+# v6.3 easy-pass ear hole: the v6.1 ear hole was dia 2.8 (same as the post) and
+# the first print needed a twist to pass.  Ear hole is now dia 3.1, so the
+# dia 2.8 post has 0.15 mm radial clearance and slides through without tools.
+# The 3.0 mm base holes keep 0.1 mm radial clearance; post/plug unchanged.
+# Ear remains r9..25.0, local 68..112 deg, x33..35.5, 2.5 mm thick; rim around
+# the hole is 25 - (22 + 1.55) = 1.45 mm.
+_lever = union([
+  # v8.7: ear/lever fan on viewer-right (-X), BACK toward the USB side (-Y, 248..292 deg)
+  cyl(9.2, 3.3, axis=x, at=(-34.35, 0, 0)),
+  sector(-35.5, -33.0, 9.0, 25.0, 248, 292, 50),
+])
+# v8.6: the ear hole was too small for the Ø2.8 post (v8.4: Ø3.1).  It is now
+# Ø3.6 through the 2.5 mm fan with Ø4.2 x 0.7 mm lead-in cones on both faces.
+def clearance_hole(x0, x1, y, z) = union([
+  cyl(1.8, x1 - x0, axis=x, at=((x0 + x1) / 2.0, y, z)),
+  cone(2.1, 1.8, 0.7) | rot(0, 90, 0) | move(x0 + 0.35, y, z),
+  cone(1.8, 2.1, 0.7) | rot(0, 90, 0) | move(x1 - 0.35, y, z),
+])
+_ear_hole = clearance_hole(-35.5, -33.0, -22.0, 0) # v8.7: Ø3.6 through + lead-ins at viewer-right (-X), USB/rear side (-Y), r22 @270 deg
+
+# v7.1: tray-base C-cradle pivot is restored (no hinge end grooves).  For the
+# v7.3 bigger pin holes: 4.4 mm-tall exposed bottom collar (outer 51.4, inner
+# 46.6) and 4 x Ø2.8 pin holes (x=+/-15, z=-14.1) through the front/back walls;
+# 0.8 mm wall above and below each hole.  Four Ø2.5 cover pins enter from front/
+# back and go 3.8 mm into Ø2.8 blind holes in the cover plug.
+_collar = box(51.4, 51.4, 4.6, at=(0, 0, 0), z0=-16.3) | cut(box(46.6, 46.6, 5.0, at=(0, 0, 0), z0=-16.6))
+_cover_pin_holes = union([
+  cyl(1.4, 3.0, axis=y, at=(-15, -24.5, -14.1)),
+  cyl(1.4, 3.0, axis=y, at=(15, -24.5, -14.1)),
+  cyl(1.4, 3.0, axis=y, at=(-15, 24.5, -14.1)),
+  cyl(1.4, 3.0, axis=y, at=(15, 24.5, -14.1)),
+])
+
+_stage = _body | add(union([_cradles, _bosses, _lever, _collar]))
+part = _stage | cut(union([_ear_hole, _cover_pin_holes])) | intersect(box(3.3, 35, 20, at=(-34.35, -7.5, 0), z0=-10))

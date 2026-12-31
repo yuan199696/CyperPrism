@@ -10,7 +10,7 @@
  *  - a separate 30 mm beam-splitter prism cassette that drops into a collar;
  *  - a tilting shell carrying both device and prism, locked by a printed
  *    knurled thumb knob around a horizontal friction hinge (about 15-55 deg);
- *  - five-colour 3MF plus separate STLs.
+ *  - four-colour 3MF plus separate STLs (v9.0: thick C-cradles; Ø3.4 x 9.2 index post; back tilt; top rim lowered 1.5 mm; Ø3.6 flared holes).
  */
 
 const fs = require('fs');
@@ -18,26 +18,37 @@ const path = require('path');
 const { _Mesh: Mesh, _zipStore: zipStore, ENCLOSURES_DIR } = require('./enclosure-generator.js');
 
 const LIBRARY_ID = 'waveshare-amoled-216';
-const LIBRARY_VERSION = '9';
+const LIBRARY_VERSION = '39';
 const LIBRARY_DIR = path.join(ENCLOSURES_DIR, 'library', LIBRARY_ID);
+const SCULTA_BUILD_DIR = path.join(__dirname, 'sculta', 'waveshare-216', 'build');
 
 const COLORS = {
   base: '#1b2733',
   shell: '#ece7dc',
-  prismHolder: '#14d7e6',
   rearCover: '#2e4c5a',
   sideCap: '#ff3d8b',
+  indexPlug: '#ff3d8b',
+  coverPin1: '#ff3d8b',
+  coverPin2: '#ff3d8b',
+  coverPin3: '#ff3d8b',
+  coverPin4: '#ff3d8b',
 };
 
 // 3MF build-item transforms: print-ready layout on a 256 x 256 mm plate.
 // Row-vector 4x3 affine matrix (3MF core spec): m00 m01 m02 m10 m11 m12 m20 m21 m22 m30 m31 m32.
-// base/back side down; shell front bezel down; cover plug down; holder as oriented; cap flat.
+// base back side down; tray front bezel down; cover plug down; cap flat.
 const PRINT_LAYOUT = {
   base: '1 0 0 0 1 0 0 0 1 70 65 0',
-  shell: '1 0 0 0 1 0 0 0 1 171.5 50.7 11.9',
-  prismHolder: '1 0 0 0 1 0 0 0 1 221.6 145.6 -14.8',
-  rearCover: '1 0 0 0 1 0 0 0 1 165.7 145.7 18',
-  sideCap: '0 0 1 1 0 0 0 1 0 231 198 35.2',
+  shell: '1 0 0 0 1 0 0 0 1 171.5 50.7 16.3',
+  rearCover: '1 0 0 0 1 0 0 0 1 165.7 145.7 18.3',
+  // v8.3 side cap is mirrored to +X (viewer-left); rotate its axis onto Z so the
+  // Ø16.4 head is on the bed and keep the same print footprint (222.8–239.2 / 189.8–206.2).
+  sideCap: '0 0 -1 -1 0 0 0 1 0 231 198 35.5',
+  indexPlug: '1 0 0 0 1 0 0 0 1 225 232 0',
+  coverPin1: '1 0 0 0 1 0 0 0 1 8 240 0',
+  coverPin2: '1 0 0 0 1 0 0 0 1 17 240 0',
+  coverPin3: '1 0 0 0 1 0 0 0 1 26 240 0',
+  coverPin4: '1 0 0 0 1 0 0 0 1 35 240 0',
 };
 
 /* ------------------------------ mesh helpers ------------------------------ */
@@ -326,7 +337,8 @@ function buildPrismHolder(prism = 30) {
       m.box(cx - 1.5, cx + 1.5, cy - 1.5, cy + 1.5, 15.0, zPost0);
       // lead-in tip
       m.box(cx - 1.2, cx + 1.2, cy - 1.2, cy + 1.2, 14.8, 15.6);
-      // four slight press-fit ribs: 3.6 mm across vs 3.4 mm socket hole
+// v7.5: four ribs 3.6 mm across vs 3.8 mm socket hole -> 0.10 mm/side clearance
+// (v7.4's 3.6 ribs in a 3.4 hole were 0.10 mm/side interference and could not be pressed in)
       m.box(cx - 1.0, cx + 1.0, cy - 1.8, cy - 1.5, 15.8, 18.8);
       m.box(cx - 1.0, cx + 1.0, cy + 1.5, cy + 1.8, 15.8, 18.8);
       m.box(cx - 1.8, cx - 1.5, cy - 1.0, cy + 1.0, 15.8, 18.8);
@@ -621,17 +633,13 @@ function buildPreviewSvg() {
     <circle cx="480" cy="394" r="4" fill="#7effe0"/>
   </g>
 
-  <!-- 4-post cage around the prism -->
-  <g fill="#14d7e6" stroke="#7effe0" stroke-opacity="0.5" stroke-width="1">
-    <rect x="386" y="292" width="18" height="104" rx="4" opacity="0.9"/>
-    <rect x="556" y="292" width="18" height="104" rx="4" opacity="0.9"/>
-    <rect x="386" y="292" width="18" height="24" rx="4" opacity="0.9"/>
-    <rect x="556" y="292" width="18" height="24" rx="4" opacity="0.9"/>
-    <rect x="392" y="286" width="6" height="20" rx="2" fill="#ffd1e3" opacity="0.7"/>
-    <rect x="562" y="286" width="6" height="20" rx="2" fill="#ffd1e3" opacity="0.7"/>
+  <!-- v8.0: no cage; only four low L-shaped corner guides on the tray top -->
+  <g fill="none" stroke="#14d7e6" stroke-width="5" stroke-linecap="round" opacity="0.95">
+    <path d="M411 306 V321 H428"/>
+    <path d="M565 306 V321 H548"/>
+    <path d="M411 334 V319 H428" opacity="0.45"/>
+    <path d="M565 334 V319 H548" opacity="0.45"/>
   </g>
-  <path d="M404 396 L556 396" stroke="#14d7e6" stroke-width="7" stroke-opacity="0.7" stroke-linecap="round"/>
-  <path d="M404 292 L556 292" stroke="#14d7e6" stroke-width="5" stroke-opacity="0.55" stroke-linecap="round"/>
 
   <!-- callouts -->
   <g font-family="ui-monospace,SFMono-Regular,monospace" font-size="10.5" fill="#bffff4">
@@ -641,8 +649,8 @@ function buildPreviewSvg() {
       <text x="56" y="237">PRISM · 40 mm</text>
       <text x="56" y="252" opacity="0.55">底面落在屏幕中央 · 穿过 42×42 顶窗</text>
       <path d="M192 246 H390" stroke="#7effe0" stroke-opacity="0.4" stroke-dasharray="3 5"/>
-      <text x="56" y="356">4-POST CAGE</text>
-      <text x="56" y="371" opacity="0.55">四只定位脚 → 顶部四角方孔卡座</text>
+      <text x="56" y="356">LOW CORNER GUIDES</text>
+      <text x="56" y="371" opacity="0.55">四角 5 mm L 形定位唇 · 中段 28.8 mm 敞开</text>
       <path d="M208 364 H384" stroke="#7effe0" stroke-opacity="0.4" stroke-dasharray="3 5"/>
       <text x="56" y="463">C-CRADLE + LEVER</text>
       <text x="56" y="478" opacity="0.55">顶部开口卡座 · 15°–55° 俯仰</text>
@@ -666,11 +674,10 @@ function buildPreviewSvg() {
     <g transform="translate(52 600)" font-family="ui-monospace,monospace" font-size="9.5" fill="#bffff4">
       <circle cx="5" cy="-3" r="5" fill="#1b2733" stroke="#7effe0" stroke-opacity="0.4"/><text x="16" y="1">底座</text>
       <circle cx="92" cy="-3" r="5" fill="#ece7dc"/><text x="103" y="1">设备托盘</text>
-      <circle cx="188" cy="-3" r="5" fill="#14d7e6"/><text x="199" y="1">棱镜笼架</text>
-      <circle cx="282" cy="-3" r="5" fill="#2e4c5a"/><text x="293" y="1">底盖</text>
-      <circle cx="352" cy="-3" r="5" fill="#ff3d8b"/><text x="363" y="1">按压侧盖</text>
+      <circle cx="188" cy="-3" r="5" fill="#2e4c5a"/><text x="199" y="1">底盖</text>
+      <circle cx="258" cy="-3" r="5" fill="#ff3d8b"/><text x="269" y="1">侧盖</text>
     </g>
-    <text x="908" y="610" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#7effe0" opacity="0.62">84 × 62 × ~98 mm · 5 COLOUR · 3MF · v3.2</text>
+<text x="908" y="610" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#7effe0" opacity="0.62">74 × 54 × ~101 mm · 4 COLOUR · 3MF · v9.0</text>
   </g>
 </svg>
 `;
@@ -680,39 +687,66 @@ const README = fs.readFileSync(path.join(__dirname, 'waveshare-216-README.md'), 
 
 /* ---------------------------------- build ---------------------------------- */
 
+/**
+ * Load a binary STL exported by Sculta-Pipe (v4 watertight boolean solids).
+ * The Sculta scripts live in sculta/waveshare-216/*.sculta and are built by
+ * scripts/build-sculta-parts.mjs; the generated STLs are kept in
+ * sculta/waveshare-216/build so builds are reproducible without a Rust toolchain.
+ */
+function loadBinaryStl(file) {
+  const buf = fs.readFileSync(file);
+  const count = buf.readUInt32LE(80);
+  const m = new Mesh();
+  for (let i = 0; i < count; i += 1) {
+    const o = 84 + i * 50 + 12;
+    m.tri(
+      [buf.readFloatLE(o), buf.readFloatLE(o + 4), buf.readFloatLE(o + 8)],
+      [buf.readFloatLE(o + 12), buf.readFloatLE(o + 16), buf.readFloatLE(o + 20)],
+      [buf.readFloatLE(o + 24), buf.readFloatLE(o + 28), buf.readFloatLE(o + 32)]
+    );
+  }
+  return m;
+}
+
 function buildDesign() {
-  const holder30 = buildPrismHolder(30);
-  const holder40 = buildPrismHolder(40);
-  // Share the same already-built meshes between the 30 mm and 40 mm variants.
-  const baseMesh = buildBase();
-  const shellMesh = buildShell();
-  const coverMesh = buildRearCover();
-  const capMesh = buildSideCap();
-  const kit30Meshes = [
-{ key: 'base', file: '01-base.stl', label: '紧凑底座 84×62 · 顶部开口 C 形卡座、走线槽与 5 个低位定位凸点', mesh: baseMesh },
-    { key: 'shell', file: '02-device-shell.stl', label: '设备托盘 · 屏幕朝上、六处接口窗、光轴、加厚拨杆与四角卡座', mesh: shellMesh },
-    { key: 'prismHolder', file: '03-prism-holder.stl', label: '棱镜笼架 · 30 mm 棱镜位（屏幕正上方）与四只定位脚', mesh: holder30 },
-    { key: 'rearCover', file: '04-rear-cover.stl', label: '底盖 · 前/后 4 只卡扣 + 散热筋', mesh: coverMesh },
-    { key: 'sideCap', file: '05-side-cap.stl', label: '按压侧盖 · 左侧轴盖', mesh: capMesh },
+  const fromSculta = (file, fallback) => {
+    const built = path.join(SCULTA_BUILD_DIR, file);
+    return fs.existsSync(built) ? loadBinaryStl(built) : fallback();
+  };
+  // v6.5: the prism holder is 40 mm only (the 30 mm holder STL is removed).
+  const baseMesh = fromSculta('01-base.stl', buildBase);
+  const shellMesh = fromSculta('02-device-shell.stl', buildShell);
+  const coverMesh = fromSculta('04-rear-cover.stl', buildRearCover);
+  const capMesh = fromSculta('05-side-cap.stl', buildSideCap);
+  const plugMesh = fromSculta('06-index-plug.stl', () => {
+    const m = new Mesh();
+    m.box(-5, 5, -5, 5, 0, 2.5);
+    m.box(-1.3, 1.3, -1.3, 1.3, 2.2, 8.3);
+    return m;
+  });
+  const pinMesh = fromSculta('07-cover-pin.stl', () => {
+    const m = new Mesh();
+    m.box(-3.5, 3.5, -3.5, 3.5, 0, 2.0);
+    m.box(-1.35, 1.35, -1.35, 1.35, 2.0, 8.4);
+    return m;
+  });
+  const kit40Meshes = [
+    { key: 'base', file: '01-base.stl', label: '紧凑底座 74×52 · 加强 C 形卡座（弹臂2.8×6、鞍体r12、开口8.86）、走线槽、观看右侧（−X）USB/后侧（−Y）r22 四孔定位盘（4×Ø3.6 + Ø4.2 导入锥）', mesh: baseMesh },
+    { key: 'shell', file: '02-device-shell.stl', label: '设备托盘 · 屏幕朝上、六处接口窗、C 卡座光轴、底部 4.4 mm 插接套环（4 个 Ø2.8 侧销孔）、观看右侧（−X）USB/后侧（−Y）耳座（Ø3.6 孔 + Ø4.2 导入锥）与四角 5 mm L 形低棱镜定位唇（v8.7 顶面 z13.1）', mesh: shellMesh },
+    { key: 'rearCover', file: '04-rear-cover.stl', label: '底盖 · 4.4 mm 向上插入插合部（4 个 Ø2.8 盲销孔，深 4.0）+ 平底凹槽散热筋', mesh: coverMesh },
+    { key: 'sideCap', file: '05-side-cap.stl', label: '插销式左侧盖 · Ø16.4×2.0 头 + Ø3.5×6.1 插杆（入左光轴 Ø3.6 孔，深 7.8 mm）', mesh: capMesh },
+    { key: 'indexPlug', file: '06-index-plug.stl', label: '可抽拔定位销 · 小轮毂（Ø10×3 旋钮 + Ø3.4×9.2 支柱，v9.0）', mesh: plugMesh },
+    { key: 'coverPin1', file: '07-cover-pin.stl', label: '侧插销 1/4 · Ø7×2.0 头 + Ø2.7×6.4 杆（左前）', mesh: pinMesh },
+    { key: 'coverPin2', file: '07-cover-pin.stl', label: '侧插销 2/4 · Ø7×2.0 头 + Ø2.7×6.4 杆（右前）', mesh: pinMesh },
+    { key: 'coverPin3', file: '07-cover-pin.stl', label: '侧插销 3/4 · Ø7×2.0 头 + Ø2.7×6.4 杆（左后）', mesh: pinMesh },
+    { key: 'coverPin4', file: '07-cover-pin.stl', label: '侧插销 4/4 · Ø7×2.0 头 + Ø2.7×6.4 杆（右后）', mesh: pinMesh },
   ];
-  const kit40Meshes = kit30Meshes.map((part) =>
-    part.key === 'prismHolder'
-      ? { ...part, file: '03-prism-holder-40mm.stl', label: '棱镜笼架 · 40 mm 棱镜位（屏幕正上方）与四只定位脚', mesh: holder40 }
-      : part
-  );
   fs.mkdirSync(LIBRARY_DIR, { recursive: true });
-  for (const stale of ['05-lock-knob.stl', '06-washer.stl']) {
+  for (const stale of ['05-lock-knob.stl', '06-washer.stl', '03-prism-holder-40mm.stl', '03-prism-holder.stl', 'Prism-Dock-216-kit-40mm.3mf', '07-hinge-pin.stl', 'Prism-Dock-216-v8.7-final-print.3mf', 'Prism-Dock-216-v8.8-final-print.3mf']) {
     const stalePath = path.join(LIBRARY_DIR, stale);
     if (fs.existsSync(stalePath)) fs.unlinkSync(stalePath);
   }
-  const stlParts = [
-    kit30Meshes[0],
-    kit30Meshes[1],
-    kit30Meshes[2],
-    { key: 'prismHolder40', file: '03-prism-holder-40mm.stl', label: '棱镜笼架 · 40 mm 棱镜位（屏幕正上方）与四只定位脚', mesh: holder40 },
-    kit30Meshes[3],
-    kit30Meshes[4],
-  ];
+  const stlParts = kit40Meshes.filter((p) => !p.key.startsWith('coverPin') || p.key === 'coverPin1');
   const parts = [];
   for (const part of stlParts) {
     fs.writeFileSync(path.join(LIBRARY_DIR, part.file), stlHeader(part.mesh));
@@ -727,16 +761,15 @@ function buildDesign() {
     });
   }
 
-  const kitFile = 'Prism-Dock-216-kit.3mf';
-  fs.writeFileSync(
-    path.join(LIBRARY_DIR, kitFile),
-    build3MF(kit30Meshes, COLORS, 'Prism Dock · Waveshare 2.16 AMOLED · 30 mm prism', PRINT_LAYOUT)
-  );
-  const kit40File = 'Prism-Dock-216-kit-40mm.3mf';
-  const layout40 = { ...PRINT_LAYOUT }; // same outer cage and socket footprint for both prism sizes
+  // v8.8: exactly ONE complete 3MF on the page — the final print file.
+  // (The old duplicate Prism-Dock-216-kit.3mf is removed from the library.)
+  const staleKit = path.join(LIBRARY_DIR, 'Prism-Dock-216-kit.3mf');
+  if (fs.existsSync(staleKit)) fs.unlinkSync(staleKit);
+  const kit40File = 'Prism-Dock-216-v9.0-final-print.3mf';
+  const layout40 = { ...PRINT_LAYOUT };
   fs.writeFileSync(
     path.join(LIBRARY_DIR, kit40File),
-    build3MF(kit40Meshes, COLORS, 'Prism Dock · Waveshare 2.16 AMOLED · 40 mm prism', layout40)
+    build3MF(kit40Meshes, COLORS, 'Prism Dock v9.0 · FINAL complete print · 40 mm prism · 9 objects / 4 colours · 256×256 pre-arranged', layout40)
   );
 
   const makeKit = (file, label, meshList) => ({
@@ -754,8 +787,7 @@ function buildDesign() {
     isBundle: true,
     url: `/enclosures/library/${LIBRARY_ID}/${file}`,
   });
-  const kit = makeKit(kitFile, '多色整机 · 30 mm 棱镜（5 个对象 + 颜色，预排盘）', kit30Meshes);
-  const kit40 = makeKit(kit40File, '多色整机 · 40 mm 棱镜（5 个对象 + 颜色，预排盘）', kit40Meshes);
+  const kit40 = makeKit(kit40File, '完整最终打印文件 · v9.0（5 结构件 + 4 只盖板侧插销 / 4 色 / 9 对象，预排盘）· 唯一整机 3MF', kit40Meshes);
 
   fs.writeFileSync(path.join(LIBRARY_DIR, 'README.md'), README, 'utf8');
   fs.writeFileSync(path.join(LIBRARY_DIR, 'preview.svg'), buildPreviewSvg(), 'utf8');
@@ -772,7 +804,7 @@ function buildDesign() {
     preset: {
       id: LIBRARY_ID,
       name: 'Waveshare 2.16 · Tilt Dock',
-      description: '为微雪 ESP32-S3-Touch-AMOLED-2.16 专属设计：屏幕朝上、30/40 mm 棱镜位于有效显示区正上方，84×62 mm 紧凑底座，加厚拨杆俯仰 15°–55°，免螺丝卡扣。',
+      description: '为微雪 ESP32-S3-Touch-AMOLED-2.16 专属设计：屏幕朝上、40 mm 棱镜位于显示区正上方；74×52 mm 底座。v9.0：**取消独立棱镜笼架**，托盘顶面四角直接集成 4 个 5 mm 高 L 形低角棱镜定位唇（内口 40.8 mm，单边 0.4 mm 间隙），40 mm 棱镜直接放入托盘、底面轻贴屏幕；每边中段 28.8 mm 敞开，几乎不遮挡棱镜。托盘—底座仍为 v6.3 顶部开口 C 形卡座（光轴向下压入）；**底盖与设备外壳为插入式**——底盖 46.2 mm 插合部向上插入托盘底部 46.6 mm 开口 + 4.4 mm 套环，再用 4 支 Ø2.7×6.4 侧插销（Ø7×2.0 头）从前后两侧推入套环 Ø2.8 孔并进入底盖 Ø2.8 盲孔 3.8 mm 固定；**v8.7 俯仰机构在观看右侧（−X）、USB/后侧（−Y）**：底座 r22 四孔盘（孔角 255/241.67/228.33/215° → 15/28.33/41.67/55°）与托盘偏心耳座/调节拨杆都向后；倾角越大 USB 侧越低，棱镜顶部向 −Y（后）倒；可抽拔小轮毂定位销锁定四档；**v8.7 托盘顶面与四角低定位唇降低 1.5 mm（z14.6→13.1）**，屏幕面相对外壳上边抬高 1.5 mm；**左侧盖为插销式**：Ø16.4×2.0 头 + Ø3.5×6.1 插杆，插入托盘左光轴端面 Ø3.6 孔 7.0 mm，摩擦固定可拔；**v8.2 左右侧镂空放大**：+X 扬声器/MIC1 侧与 −X microSD/MIC2 侧的下前大窗均 18.5×20 mm（原 14×14 / 10×13），后部 MIC 窗 18.5×20 mm（v8.5）；从按键侧观看时左=扬声器、右=microSD；**v8.3 左右光轴调正**：观看左侧(+X)=空心轴+插销式侧盖，观看右侧(−X)=实心耳座+底座四孔盘（调节拨杆在右手边）；三键在观看近侧(+Y)、USB-C 在远侧(−Y)；**v8.5 后部 MIC 窗（原 9×14）放大到 18.5×20 mm**，与前面大窗同尺寸；光轴中央带 y−4.5…+4.8 与顶/底轨 1.9 mm 保留；**v8.6 插销孔加大**：底座四孔与托盘耳座孔统一 Ø3.6 通孔（原 Ø3.0/Ø3.1，对 Ø2.8 小轮毂 0.40 mm/边），孔两端加 Ø4.2×0.7 mm 导入锥；底座四孔盘扇形 99–151°→94–156° 保住端部（v8.7 又转回 −Y 204–266°）；**v8.9 小轮毂支柱 Ø3.0→Ø3.2、长 7.2→9.2 mm（+2 mm；总高 9.5→11.5）**，0.20 mm/边、穿出底座盘 2.5 mm；**v9.0 插销再粗 Ø3.2→Ø3.4（Ø3.6 孔内 0.10 mm/边），并加强底座 C 形卡座：弹臂径向 1.8→2.8 mm、宽 5→6 mm，鞍体 r11→12 mm，顶部开口 8.4→8.86 mm（Ø9 光轴仍卡入，0.07 mm/边干涉）**；全水密、免螺丝。',
     },
     device: {
       name: 'Waveshare ESP32-S3-Touch-AMOLED-2.16',
@@ -794,30 +826,29 @@ function buildDesign() {
       board: { w: 46, d: 22.5, h: 46 },
       screenId: 'waveshare-2.16-amoled',
       screen: { w: 38.8, h: 38.8, t: 1.5 },
-      prism: 30,
-      prismOptions: [30, 40],
+      prism: 40,
+      prismOptions: [40],
       wall: 2.4,
       clearance: 0.4,
       colors: COLORS,
-      outer: { w: 84, d: 62, h: 98, innerW: 46.6, innerD: 23.4 },
-      tilt: { minDeg: 15, maxDeg: 55, axis: 'horizontal', lock: 'reinforced shell-side detent lever (3.2 mm wide, 1.8 mm arm, broad root) + 5 low bumps on right cradle face (screwless)' },
+      outer: { w: 74, d: 55, h: 100, innerW: 46.6, innerD: 23.4 },
+      tilt: { minDeg: 15, maxDeg: 55, axis: 'horizontal', lock: 'v9.0: viewer-right (-X), USB/back side (-Y): 4 axial dia-3.6 through holes in base dial at r22 (world 255/241.67/228.33/215 deg for 15/28.33/41.67/55 deg; pitch 5.12 mm; sector 204..266 deg; both faces dia-4.2 x 0.7 mm lead-in cones), eccentric dia-3.6 ear hole at r22/270 deg on tray right (-X), -Y with dia-4.2 x 0.7 mm lead-ins at both faces; 0.10 mm/side nominal clearance for dia-3.4 x 9.2 post (v9.0; v8.9 was dia-3.2 x 9.2); length 9.2, protrudes 2.5 mm behind dial; increasing tilt drops the USB side (-Y) and leans the prism top BACK toward -Y (away from the button-side viewer) (screwless)' },
     },
-    files: [kit, kit40, ...parts].map((p) => ({
+    files: [kit40, ...parts].map((p) => ({
       ...p,
       url: `/enclosures/library/${LIBRARY_ID}/${p.file}`,
     })),
     readme: `/enclosures/library/${LIBRARY_ID}/README.md`,
     preview: `/enclosures/library/${LIBRARY_ID}/preview.svg`,
-hardware: ['无需螺丝 / 螺母 / 工具：俯仰为顶部开口 C 形卡座 + 外壳右侧柔性拨杆 + 右卡座端面 5 个定位凸点；棱镜笼架为四只方形定位脚压入屏幕上方四角卡座；底盖为前/后两边 4 只弹性卡扣卡入托盘底部凸缘'],
+    hardware: ['无需螺丝 / 螺母 / 工具：托盘—底座为顶部开口 C 形卡座 + Ø9 光轴（向下压入；v9.0 弹臂 2.8×6 mm、鞍体 r12、开口 8.86 mm，每侧卡口过盈 0.07 mm，比 v8.x 的薄臂 1.8×5 / 开口 8.4 更耐用）；**底盖—设备外壳 = 插入式 + 4 支独立盖板侧插销**：底盖 46.2 mm 插合部向上插入托盘底部 46.6 mm 开口，4.4 mm 高套环包住；把 4 支 Ø2.7×6.4 插销（Ø7×2.0 头）分别从左前、右前、左后、右后（x=±15，z 托盘局部 −14.1）水平推入套环 Ø2.8 孔，再进入底盖插合部 Ø2.8 盲孔 3.8 mm（孔深 4.0 mm）；拔掉 4 支销即可向下取下底盖；**v8.7 俯仰机构 = 观看右侧（−X）、USB/后侧（−Y）r22 四孔盘 + 偏心耳座/调节拨杆**：可抽拔小轮毂定位销（v9.0：Ø3.4×9.2 支柱）穿过 Ø3.6 耳座孔插入 4×Ø3.6 底座孔锁定（15°/28.33°/41.67°/55°）；孔两端均有 Ø4.2×0.7 mm 导入锥，0.10 mm/边标称间隙（v9.0 支柱 Ø3.4×9.2；仍长 9.2mm）；倾角越大 USB/后侧越低，棱镜顶部向 −Y（后）倒、按键侧正面抬起；**v8.7 托盘顶面/四角低定位唇整体降低 1.5 mm（z13.1，唇高 5 mm → 顶 z18.1）**，屏幕面相对上边抬高 1.5 mm；**v9.0 小轮毂支柱 Ø3.4×9.2**（Ø3.6 孔内 0.10 mm/边；长 9.2 不变）；**左侧盖为插销式**：Ø16.4×2.0 头 + Ø3.5×6.1 插杆，直接插进托盘左光轴端面 Ø3.6 孔 7.0 mm（孔深 7.8 mm），头贴轴端、靠 0.05 mm/边摩擦固定，可拔；**v8.0 棱镜固定 = 托盘顶部四角一体式 L 形低定位唇**：40 mm 棱镜直接从上方放入，四角内侧面 20.4 mm（单边 0.4 mm 间隙），5 mm 高，前/后/左/右每边中段 28.8 mm 完全敞开；不要笼架，不遮挡；**v8.2 左右各两个大侧窗 18.5×20 mm（前=扬声器/microSD，后=v8.5 放大后的 MIC1/MIC2，原 9×14），尽量让扬声器/microSD/MIC 完全露出（按键侧看左=扬声器、右=microSD）；**v8.3 观看左侧(+X)=插销式侧盖、观看右侧(−X)=调节耳座/四孔盘**'],
     printLayout: {
       bed: '256 × 256 mm (Bambu Lab P3C: 256×256×260 mm)',
       arranged: true,
       transforms: PRINT_LAYOUT,
       variants: {
-        '30mm': PRINT_LAYOUT,
         '40mm': layout40,
       },
-      note: '3MF 内已按 256×256 热床预排 5 个零件并转好打印方向；P3C 可直接导入，再选择机型/分配 5 个打印头耗材/开启支撑并切片。',
+      note: '3MF 内已按 256×256 热床预排 9 个打印对象（6 件结构 + 4 支盖板销，4 色）并转好打印方向；P3C 可直接导入，再选择机型/分配 4 个打印头耗材/开启支撑并切片。',
     },
   };
 
@@ -846,4 +877,5 @@ module.exports = {
   buildDesign,
   listWaveshareLibrary,
   buildPreviewSvg,
+  build3MF,
 };

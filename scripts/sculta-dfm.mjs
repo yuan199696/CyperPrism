@@ -28,9 +28,10 @@ const transforms = manifest.printLayout?.transforms || {};
 const parts = [
   ['base', '01-base.stl'],
   ['shell', '02-device-shell.stl'],
-  ['prismHolder', '03-prism-holder-40mm.stl'],
   ['rearCover', '04-rear-cover.stl'],
   ['sideCap', '05-side-cap.stl'],
+  ['indexPlug', '06-index-plug.stl'],
+  ['coverPin1', '07-cover-pin.stl'],
 ];
 
 function transformSTL(src, dst, tr) {

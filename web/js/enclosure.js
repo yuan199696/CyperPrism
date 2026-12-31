@@ -70,6 +70,7 @@ const libraryLegend = document.getElementById('encLibraryLegend');
 const libraryDownload = document.getElementById('encLibraryDownload');
 const libraryEdit = document.getElementById('encLibraryEdit');
 const libraryAssemble = document.getElementById('encLibraryAssemble');
+const libraryWorkflow = document.getElementById('encLibraryWorkflow');
 const libraryTip = document.getElementById('encLibraryTip');
 const libraryFiles = document.getElementById('encLibraryFiles');
 const specialPreview = document.getElementById('encSpecialPreview');
@@ -89,7 +90,7 @@ const state = {
   board: { ...BOARDS[0] },
   screenId: SCREENS[3].id,
   screen: { ...SCREENS[3] },
-  prism: 30,
+  prism: 40,
   colors: {
     base: '#1b2733',
     screenFrame: '#10e0ea',
@@ -909,10 +910,10 @@ function renderLibraryCards() {
       const special = item.special === 'waveshare-216-tilt-dock';
       if (special) {
         return `<button class="enc-library-card is-special${item.id === selectedLibraryId ? ' is-active' : ''}" type="button" data-library-id="${item.id}">
-          <span class="enc-library-swatch">${colorSwatch(p.colors, ['base', 'shell', 'prismHolder', 'knob'])}</span>
+<span class="enc-library-swatch">${colorSwatch(p.colors, ['base', 'shell', 'rearCover', 'sideCap'])}</span>
           <span class="enc-library-card-copy">
             <strong>${item.preset.name}<em>DEVICE</em></strong>
-            <small>屏幕朝上 · 棱镜居中 · 五色</small>
+<small>屏幕朝上 · 棱镜居中 · 四色 · 无笼架</small>
           </span>
         </button>`;
       }
@@ -956,6 +957,8 @@ function selectLibrary(id) {
   libraryDesc.textContent = item.preset.description;
   libraryEdit.textContent = special ? '装配说明' : '二次编辑';
   if (libraryAssemble) libraryAssemble.hidden = !special;
+  // the print-workflow catalog is available for every built-in enclosure
+  if (libraryWorkflow) libraryWorkflow.hidden = false;
   if (libraryTip) libraryTip.hidden = !special;
   if (libraryCanvasHost) libraryCanvasHost.hidden = special;
   if (specialPreview) specialPreview.hidden = !special;
@@ -965,14 +968,13 @@ function selectLibrary(id) {
     librarySpec.innerHTML = [
       `设备 <b>Waveshare ESP32-S3-Touch-AMOLED-2.16 · 46 × 46 × 22.5 mm</b>`,
       `朝向 <b>屏幕朝上 · 棱镜位于显示区正上方</b>`,
-      `棱镜 <b>30 / 40 mm 四柱笼架</b>`,
-      `俯仰 <b>15°–55° 拨杆定位</b>`,
-      `配色 <b>5 色 · P3C / AMS</b>`,
+      `棱镜 <b>40 mm（唯一 / 默认）</b>`,
+      `俯仰 <b>15°–55° · 四档定位销</b>`,
+      `配色 <b>4 色 · P3C / AMS</b>`,
     ].join('');
     libraryLegend.innerHTML = [
       ['底座', p.colors.base],
       ['设备托盘', p.colors.shell],
-      ['棱镜笼架', p.colors.prismHolder],
       ['底盖', p.colors.rearCover],
       ['侧盖', p.colors.sideCap],
     ]
@@ -999,6 +1001,7 @@ function selectLibrary(id) {
   const stl = item.files.find((file) => file.file.endsWith('.stl'));
   libraryDownload.href = kit?.url || stl?.url || '#';
   libraryDownload.textContent = kit ? '下载 3MF' : '下载 STL';
+  libraryDownload.title = kit ? `下载 ${kit.file}` : '';
   libraryFiles.innerHTML =
     item.files
       .map((file) => {
@@ -1257,10 +1260,9 @@ libraryAssemble?.addEventListener('click', () => {
     urls: {
       base: byName('01-base.stl'),
       shell: byName('02-device-shell.stl'),
-      holder30: byName('03-prism-holder.stl'),
-      holder40: byName('03-prism-holder-40mm.stl'),
       cover: byName('04-rear-cover.stl'),
       cap: byName('05-side-cap.stl'),
+      hingePin: byName('07-cover-pin.stl'),
     },
     colors: item.colors,
   });

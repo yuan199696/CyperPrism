@@ -41,10 +41,19 @@ void bflyLiveReportHalo(int halo); /* 元素上报当前生效的辉光，供首
 /* 通用 BOOT 事件计数器（单调递增；无 BOOT 的板 / 非 Waveshare 恒为 0）。
  * 元素保存上次已消费值，发现计数变化即触发自己的交互；不要要求清零。
  * 短按 = 释放时按下 <600ms；长按 = 按住 ≥600ms 后释放；双击 = 两次短按
- * 释放间隔 ≤650ms。原有“短按切辉光 / 长按切镜像”行为保持不变。 */
+ * 释放间隔 ≤650ms。原有“短按切辉光 / 长按切镜像”行为保持不变。
+ *
+ * 另有 IO18 / KEY3 用户键（GPIO18，active low，Waveshare 板）：
+ * bflyLiveKey3ShortPressCount()/bflyLiveKey3LongPressCount()。按键用主循环
+ * 高频轮询 + GPIO 中断锁定边沿，即使高帧耗时期间短按也不会漏；主循环每轮
+ * 调用 bflyLiveButtonPoll() 处理锁存事件。 */
 uint32_t bflyLiveShortPressCount();
 uint32_t bflyLiveLongPressCount();
 uint32_t bflyLiveDoublePressCount();
+uint32_t bflyLiveKey3ShortPressCount();
+uint32_t bflyLiveKey3LongPressCount();
+/* 高频按键轮询（每个 loop 调一次；bflyLiveTick 内也会兜底调用一次）。 */
+void bflyLiveButtonPoll(uint32_t nowMs);
 /* 场景世代：每次 sceneEnter() → bflyLiveResetScene() 递增。元素发现世代变化时
  * 应把自己的互动状态（如雪人已堆进度）重置，并把上述计数器同步为当前值，
  * 避免把上一场景的按键在进入本场景时补触发。 */

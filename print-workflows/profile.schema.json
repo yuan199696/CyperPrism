@@ -1,0 +1,129 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://cyberprism.local/schemas/print-workflow-profile-v1.json",
+  "title": "CyberPrism Print Workflow Profile v1.0",
+  "type": "object",
+  "required": ["schemaVersion", "id", "name", "rootDir", "build", "dfm", "verification", "physical", "standards"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]+$" },
+    "name": { "type": "string" },
+    "version": { "type": "string" },
+    "libraryId": { "type": "string" },
+    "rootDir": { "type": "string", "description": "Project output folder relative to repo root; contains manifest, STLs, 3MF, coupons and workflow.json." },
+    "manifest": { "type": "string" },
+    "sourceRoot": { "type": "string" },
+    "buildDir": { "type": "string" },
+    "catalog": { "type": "string" },
+    "report": { "type": "string" },
+    "reportJson": { "type": "string" },
+    "servedReport": { "type": "string" },
+    "statusFile": { "type": "string" },
+    "subtitle": { "type": "string" },
+    "build": {
+      "type": "object",
+      "required": ["commands", "outputs"],
+      "properties": {
+        "commands": { "type": "array", "items": { "type": "string" }, "description": "One-command rebuild chain; each item is a Node script path or '-e <expression>'." },
+        "libraryVersion": { "type": "string" },
+        "prism": { "type": "number" },
+        "prismOptions": { "type": "array", "items": { "type": "number" } },
+        "requiredUniqueColors": { "type": "number" },
+        "expectedFiles": { "type": "array", "items": { "type": "string" } },
+        "bundle": {
+          "type": "object",
+          "properties": {
+            "file": { "type": "string" },
+            "objects": { "type": "number" },
+            "items": { "type": "number" },
+            "materials": { "type": "number" },
+            "bed": { "type": "array", "items": { "type": "number" } },
+            "layout": { "type": "object", "additionalProperties": { "type": "string" } },
+            "transforms": { "type": "object", "additionalProperties": { "type": "string" } }
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["file", "size"],
+            "properties": {
+              "file": { "type": "string" },
+              "label": { "type": "string" },
+              "size": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+              "sizeTolerance": { "type": "number" },
+              "source": { "type": "string" }
+            }
+          }
+        },
+        "sourceOfTruth": { "type": "string" },
+        "rules": { "type": "array", "items": { "type": "string" } },
+        "stepTitle": { "type": "string" },
+        "stepSubtitle": { "type": "string" },
+        "stepBody": { "type": "string" }
+      }
+    },
+    "dfm": {
+      "type": "object",
+      "required": ["reportDir", "parts"],
+      "properties": {
+        "command": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] },
+        "tool": { "type": "string" },
+        "reportDir": { "type": "string" },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["file", "json"],
+            "properties": { "key": { "type": "string" }, "file": { "type": "string" }, "json": { "type": "string" }, "mustPrintable": { "type": "boolean" }, "label": { "type": "string" } }
+          }
+        },
+        "rules": {
+          "type": "object",
+          "properties": {
+            "requiredChecks": { "type": "array", "items": { "type": "string" } },
+            "allowedFailChecks": { "type": "array", "items": { "type": "string" } },
+            "minWallMm": { "type": "number" },
+            "requireFresh": { "type": "boolean" },
+            "pinMultiplier": { "type": "object", "additionalProperties": { "type": "number" } }
+          }
+        },
+        "summaryText": { "type": "string" },
+        "stepTitle": { "type": "string" }, "stepSubtitle": { "type": "string" }, "stepBody": { "type": "string" }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "properties": {
+        "stepTitle": { "type": "string" }, "stepSubtitle": { "type": "string" }, "stepBody": { "type": "string" },
+        "coupons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "file", "objects", "accept"],
+            "properties": {
+              "id": { "type": "string" }, "name": { "type": "string" }, "file": { "type": "string" }, "objects": { "type": "number" },
+              "mass": { "type": "number" }, "time": { "type": "number" }, "readme": { "type": "string" }, "accept": { "type": "string" }
+            }
+          }
+        },
+        "singlePartsText": { "type": "string" }, "iterationRule": { "type": "string" },
+        "fileEquals": { "type": "array", "items": { "type": "object", "required": ["couponFile", "buildFile"], "properties": { "couponFile": { "type": "string" }, "buildFile": { "type": "string" }, "label": { "type": "string" } } } },
+        "requiredFiles": { "type": "array", "items": { "type": "object", "required": ["path"], "properties": { "path": { "type": "string" }, "label": { "type": "string" } } } }
+      }
+    },
+    "production": { "type": "object", "properties": { "stepTitle": { "type": "string" }, "stepSubtitle": { "type": "string" }, "stepBody": { "type": "string" }, "notes": { "type": "array", "items": { "type": "string" } } } },
+    "signoff": { "type": "object", "properties": { "stepTitle": { "type": "string" }, "stepSubtitle": { "type": "string" }, "stepBody": { "type": "string" }, "steps": { "type": "array", "items": { "type": "string" } } } },
+    "physical": {
+      "type": "object",
+      "required": ["required"],
+      "properties": {
+        "log": { "type": "string" },
+        "required": { "type": "array", "items": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" }, "name": { "type": "string" } } } }
+      }
+    },
+    "standards": { "type": "object", "properties": { "sourceOfTruth": { "type": "string" }, "rules": { "type": "array", "items": { "type": "string" } }, "outputs": { "type": "array", "items": { "type": "string" } } } },
+    "commands": { "type": "array", "items": { "type": "string" } },
+    "reports": { "type": "array", "items": { "type": "object", "properties": { "label": { "type": "string" }, "url": { "type": "string" } } } }
+  }
+}

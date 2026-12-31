@@ -1,0 +1,413 @@
+{
+  "schemaVersion": "1.0",
+  "id": "waveshare-amoled-216",
+  "name": "Waveshare 2.16 · Tilt Dock",
+  "version": "v9.0",
+  "libraryId": "waveshare-amoled-216",
+  "rootDir": "enclosures/library/waveshare-amoled-216",
+  "manifest": "manifest.json",
+  "sourceRoot": "sculta/waveshare-216",
+  "buildDir": "sculta/waveshare-216/build",
+  "catalog": "enclosures/print-workflows.json",
+  "report": "docs/print-workflow-report.md",
+  "reportJson": "docs/print-workflow-report.json",
+  "servedReport": "print-workflow.md",
+  "statusFile": "workflow.json",
+  "subtitle": "内置 3D 打印工作流 · 生成标准 → DFM → 最小结构验证 → 实物签核",
+  "build": {
+    "commands": [
+      "scripts/build-sculta-parts.mjs",
+      "-e require('./waveshare-216-enclosure').listWaveshareLibrary({force:true})",
+      "scripts/build-test-coupons.mjs",
+      "scripts/build-prism-cradle-coupon.mjs",
+      "scripts/build-upper-prism-coupon.mjs",
+      "scripts/build-insertion-coupon.mjs",
+      "scripts/build-reprint-subset.mjs",
+      "scripts/sculta-dfm.mjs"
+    ],
+    "libraryVersion": "39",
+    "prism": 40,
+    "prismOptions": [
+      40
+    ],
+    "requiredUniqueColors": 4,
+    "expectedFiles": [
+      "Prism-Dock-216-v9.0-final-print.3mf",
+      "01-base.stl",
+      "02-device-shell.stl",
+      "04-rear-cover.stl",
+      "05-side-cap.stl",
+      "06-index-plug.stl",
+      "07-cover-pin.stl"
+    ],
+    "bundle": {
+      "file": "Prism-Dock-216-v9.0-final-print.3mf",
+      "objects": 9,
+      "items": 9,
+      "materials": 9,
+      "bed": [
+        256,
+        256
+      ],
+      "layout": {
+        "base": "01-base.stl",
+        "shell": "02-device-shell.stl",
+        "rearCover": "04-rear-cover.stl",
+        "sideCap": "05-side-cap.stl",
+        "indexPlug": "06-index-plug.stl",
+        "coverPin1": "07-cover-pin.stl",
+        "coverPin2": "07-cover-pin.stl",
+        "coverPin3": "07-cover-pin.stl",
+        "coverPin4": "07-cover-pin.stl"
+      }
+    },
+    "outputs": [
+      {
+        "file": "01-base.stl",
+        "label": "底座",
+        "size": [
+          74,
+          52,
+          49.11
+        ],
+        "source": "01-base.sculta"
+      },
+      {
+        "file": "02-device-shell.stl",
+        "label": "设备托盘（含四角 5 mm L 形低棱镜定位唇）",
+        "size": [
+          69.5,
+          51.4,
+          34.4
+        ],
+        "source": "02-device-shell.sculta"
+      },
+      {
+        "file": "04-rear-cover.stl",
+        "label": "底盖",
+        "size": [
+          51.4,
+          54,
+          6.4
+        ],
+        "source": "04-rear-cover.sculta"
+      },
+      {
+        "file": "05-side-cap.stl",
+        "label": "插销式左侧盖",
+        "size": [
+          9.05,
+          16.4,
+          16.4
+        ],
+        "source": "05-side-cap.sculta"
+      },
+      {
+        "file": "06-index-plug.stl",
+        "label": "小轮毂定位销（v9.0：Ø10 旋钮 + Ø3.4×9.2 支柱）",
+        "size": [
+          10,
+          10,
+          11.5
+        ],
+        "source": "06-index-plug.sculta"
+      },
+      {
+        "file": "07-cover-pin.stl",
+        "label": "盖板侧插销",
+        "size": [
+          7,
+          7,
+          8.4
+        ],
+        "source": "07-cover-pin.sculta"
+      }
+    ],
+    "sourceOfTruth": "sculta/waveshare-216/*.sculta（Sculta 真布尔），禁止手改 STL；build/*.stl 由 node scripts/build-sculta-parts.mjs 生成。",
+    "rules": [
+      "唯一完整 3MF：Prism-Dock-216-v9.0-final-print.3mf（页面只保留这一个完整 3MF；5 个结构件 + 4 支盖板销 = 9 个打印对象 / 4 色，已排盘、无重叠，约 41.3 g / 66.5 min）；其余文件为 6 个独立 STL，验证件只在 test-coupon 目录。",
+      "已取消独立棱镜笼架：托盘顶面四角直接集成 4 个 5 mm 高 L 形低定位唇（内口 40.8 mm），40 mm 棱镜直接放入托盘；每边中段 28.8 mm 敞开，不设后壁/侧轨/前唇。",
+      "文件名不带 -40mm；棱镜尺寸唯一 40 mm；不再提供 03 棱镜支架或 30 mm 支架/整机 3MF。",
+      "单位 mm / 二进制 STL / 全件单一连通水密实体；库内 STL 必须与 build 输出的三角形顶点签名一致（法线由入库写入器重算）。",
+      "尺寸基线：底座 74×52×49.11（v9.0 C 形卡座）；托盘 69.5×51.4×34.4（v8.7 顶面降低1.5mm）；底盖 51.4×54×6.4；侧盖 9.05×16.4×16.4；小轮毂 10×10×11.5（v8.9 +2mm）；盖板销 7×7×8.4 mm。",
+      "关键配合基线（v9.0）：底座 4 孔 + 耳座孔 Ø3.6 通孔 + 两端 Ø4.2×0.7 导入锥 ↔ 小轮毂 Ø3.4×9.2 支柱（0.10 mm/边）；C 形卡座开口 8.86 ↔ Ø9 光轴（0.07 mm/边干涉，弹臂 2.8×6、鞍体 r12）；套环/盲孔 Ø2.8 ↔ 盖板销 Ø2.7（0.05 mm/边）；左轴 Ø3.6 ↔ 侧盖 Ø3.5 杆（0.05 mm/边）；棱镜 40 ↔ 四角定位唇内口 40.8（0.40 mm/边，唇高 5 mm）。",
+      "新增/修改零件必须同步：.sculta 源 → build → 库 → manifest → 3MF/排盘 → README → DFM → 最小验证件。"
+    ],
+    "stepTitle": "冻结生成标准",
+    "stepSubtitle": "源文件 → STL → 3MF",
+    "stepBody": "v8.0：从 Sculta 真布尔源生成 6 件 STL（独立棱镜笼架已取消；托盘自带四角低定位唇）；核对文件名 / 尺寸基线 / 40 mm 唯一 / 4 色 / 3MF 9 对象与排盘；不手改 STL，入库副本必须与 build 几何一致。"
+  },
+  "dfm": {
+    "command": "scripts/sculta-dfm.mjs",
+    "tool": "sculta-print 0.4.2（Bambu P1S 预设近似 P3C；PETG；0.4 mm 喷嘴 / 0.2 mm 层高）",
+    "reportDir": "docs/sculta-dfm",
+    "parts": [
+      {
+        "key": "base",
+        "file": "01-base.stl",
+        "json": "dfm-01-base.json",
+        "mustPrintable": false
+      },
+      {
+        "key": "shell",
+        "file": "02-device-shell.stl",
+        "json": "dfm-02-device-shell.json",
+        "mustPrintable": false
+      },
+      {
+        "key": "cover",
+        "file": "04-rear-cover.stl",
+        "json": "dfm-04-rear-cover.json",
+        "mustPrintable": false
+      },
+      {
+        "key": "cap",
+        "file": "05-side-cap.stl",
+        "json": "dfm-05-side-cap.json",
+        "mustPrintable": true
+      },
+      {
+        "key": "plug",
+        "file": "06-index-plug.stl",
+        "json": "dfm-06-index-plug.json",
+        "mustPrintable": true
+      },
+      {
+        "key": "pin",
+        "file": "07-cover-pin.stl",
+        "json": "dfm-07-cover-pin.json",
+        "mustPrintable": true
+      }
+    ],
+    "rules": {
+      "requiredChecks": [
+        "watertight",
+        "build_volume",
+        "clearance"
+      ],
+      "allowedFailChecks": [
+        "bridges",
+        "floating_islands",
+        "overhangs",
+        "bed_adhesion"
+      ],
+      "minWallMm": 0.8,
+      "requireFresh": true,
+      "pinMultiplier": {
+        "07-cover-pin.stl": 4
+      }
+    },
+    "summaryText": "全 6 件 watertight、单连通；支撑类失败项仍按 profile 规则放行（底座盘底/孔顶与悬挑、托盘屏窗/4.4 mm 套环/耳座/低定位唇下方小悬挑、底盖少量悬垂）；wall_thickness 仅 warn（最小 0.81 mm），未硬失败。侧盖 / 小轮毂 / 盖板销 printable=true；底座与托盘需树状支撑或 brim。",
+    "stepTitle": "DFM 验证",
+    "stepSubtitle": "几何可打印性门禁",
+    "stepBody": "P1S 预设近似 P3C / PETG / 0.4 mm / 0.2 mm：全件 watertight=pass、单连通；min wall ≥0.8 mm；wall 不得 fail；除支撑相关项外不得有其他 fail；侧盖/小轮毂/盖板销 printable=true。"
+  },
+  "verification": {
+    "stepTitle": "最小结构打印验证",
+    "stepSubtitle": "先打验证件，不先打整套",
+    "stepBody": "v9.0 只改了 01-base（加厚 C 形卡座）与 06-index-plug（Ø3.4×9.2）；如已有 v8.7/v8.8 托盘与其他件，只需重打 reprint/Prism-Dock-216-v9.0-reprint-base-plug.3mf（2 对象：底座 + 插销，约 19.2 g / 30.3 min）或单独打 01-base + 06。上半外壳 v8.7 与最小插入验证 v8.7 仍可用。填写 docs/print-validation-log.json。",
+    "coupons": [
+      {
+        "id": "cover-joint-v7.4",
+        "name": "底盖插入 + 4 支 Ø2.7 盖板侧插销",
+        "file": "Prism-Dock-216-v7.4-cover-joint-coupon.3mf",
+        "objects": 6,
+        "mass": 13.7,
+        "time": 22,
+        "readme": "README.md",
+        "accept": "4 支 Ø2.7 销能穿过 Ø2.8 套环孔并进入 3.8 mm；Ø7 头贴住套环；向下拉底盖被挡住；拔销可拆。"
+      },
+      {
+        "id": "prism-cradle-fit",
+        "name": "托盘四角低定位唇 + 40 mm 棱镜试放（无笼架）",
+        "file": "Prism-Dock-216-v8.0-prism-fit-coupon.3mf",
+        "objects": 1,
+        "mass": 3.48,
+        "time": 5.2,
+        "readme": "prism-cradle-fit-README.md",
+        "accept": "40 mm 棱镜能垂直顺畅放入四个 5 mm 高 L 形定位唇（内口 40.8、单边约 0.4 mm）；放入后不晃、不卡，四边中段 28.8 mm 敞开，正/侧/顶部观察均不被高壁遮挡；从上方可取。"
+      },
+      {
+        "id": "upper-prism-shell-fit",
+        "name": "设备上半部分外壳 + 四角低定位唇 → 40 mm 棱镜试放",
+        "file": "Prism-Dock-216-v8.7-upper-prism-coupon.3mf",
+        "objects": 1,
+        "mass": 5.01,
+        "time": 8.14,
+        "readme": "upper-prism-coupon-README.md",
+        "accept": "上半外壳（z≥0，高18.1mm；顶面/四角低定位唇已降低1.5mm）打印良好；40 mm 棱镜能顺畅放入四角低定位唇（内口40.8、单边约0.4mm）、不晃不卡；前/后 18.5×20 大侧窗上段与屏窗完整。"
+      },
+      {
+        "id": "insertion-coupon",
+        "name": "最小插入验证：拨杆/耳座裁片 + 底座四孔盘裁片（仅 2 件，平放）",
+        "file": "Prism-Dock-216-v8.7-insertion-coupon.3mf",
+        "objects": 2,
+        "mass": 2.17,
+        "time": 3.38,
+        "readme": "insertion-validation-README.md",
+        "accept": "Ø2.8 小轮毂支柱能徒手顺畅穿过叠放的 Ø3.6 耳座孔（Ø4.2 导入锥）与 4 个 Ø3.6 底座孔（Ø4.2 导入锥）任意一个；耳座裁片已在后侧(−Y)方向。"
+      }
+    ],
+    "singlePartsText": "单件试打：05-side-cap.stl（0.61 g / 1.7 min，插销式侧盖 Ø3.5 杆入 Ø3.6 孔）；06-index-plug.stl（0.32 g，可多打 2–3 个）；07-cover-pin.stl（0.143 g ×4，若已有 v7.3/v7.5 底盖与托盘底条只需重打 4 支 Ø2.7 销）；独立棱镜笼架已取消，不用打印。",
+    "iterationRule": "一次只改一个变量（定位唇高度/厚度/内口尺寸/圆角）；改后必须重新通过生成与 DFM 门禁，再重打棱镜顶框验证件；不要跳过签核。",
+    "fileEquals": [
+      {
+        "couponFile": "test-coupon/test-coupon-cover.stl",
+        "buildFile": "04-rear-cover.stl",
+        "label": "底盖验证条 == 正式 04-rear-cover.stl"
+      },
+      {
+        "couponFile": "test-coupon/test-coupon-cover-pin.stl",
+        "buildFile": "07-cover-pin.stl",
+        "label": "盖板销验证件 == 正式 07-cover-pin.stl"
+      }
+    ],
+    "requiredFiles": [
+      {
+        "path": "test-coupon/test-coupon-prism-cradle-frame.stl",
+        "label": "v8.0 托盘顶框（四角低定位唇）裁片存在"
+      },
+      {
+        "path": "test-coupon/test-coupon-upper-prism-shell.stl",
+        "label": "v8.1 上半外壳（屏窗+四角低定位唇）裁片存在"
+      },
+      {
+        "path": "test-coupon/insertion-validation-lever-ear.stl",
+        "label": "insertion-validation-lever-ear.stl 存在"
+      },
+      {
+        "path": "test-coupon/insertion-validation-base-dial.stl",
+        "label": "insertion-validation-base-dial.stl 存在"
+      },
+      {
+        "path": "FINAL-PRINT.md",
+        "label": "FINAL-PRINT.md 存在"
+      },
+      {
+        "path": "test-coupon/Prism-Dock-216-v8.7-upper-prism-coupon.3mf",
+        "label": "Prism-Dock-216-v8.7-upper-prism-coupon.3mf 存在"
+      },
+      {
+        "path": "test-coupon/Prism-Dock-216-v8.7-insertion-coupon.3mf",
+        "label": "Prism-Dock-216-v8.7-insertion-coupon.3mf 存在"
+      },
+      {
+        "path": "Prism-Dock-216-v9.0-final-print.3mf",
+        "label": "Prism-Dock-216-v9.0-final-print.3mf 存在"
+      },
+      {
+        "path": "reprint/Prism-Dock-216-v9.0-reprint-base-plug.3mf",
+        "label": "Prism-Dock-216-v9.0-reprint-base-plug.3mf 存在"
+      }
+    ]
+  },
+  "production": {
+    "stepTitle": "正式打印",
+    "stepSubtitle": "只按当前版本 3MF",
+    "stepBody": "PETG / 0.4 喷嘴 / 0.2 层高 / 3 墙 / 15–20% 填充；按 DFM 支撑与 brim 计划；清孔、清槽；v9.0 只需重打 01-base.stl（加厚 C 形卡座）与 06-index-plug.stl（Ø3.4×9.2 支柱）；02-device-shell、04-rear-cover、05-side-cap、07-cover-pin 与 4 支 Ø2.7 销沿用 v8.7/v8.8。",
+    "notes": [
+      "材料/工艺：PETG（PETG-CF/PA-CF 更佳），0.4 mm 喷嘴、0.2 mm 层高、3 墙、15–20% 填充；P3C 256×256×260；P1S/P1X 同盘可用。",
+      "支撑/brim：底座（右 r22 定位盘底/孔顶、C 形卡座外沿）需树状支撑；托盘（屏窗、底部 4.4 mm 套环、耳座、光轴及四角低定位唇下方 0.6 mm 小悬挑）需支撑 + brim；底盖可平放 + brim；侧盖/小轮毂/盖板销无需支撑，盖板销与侧盖建议 brim。v8.0 已无独立笼架，不再需要笼架的支撑/brim。",
+      "当前版本重打清单（v9.0，试打反馈：插销还是有点松；C 形卡座太薄易断）：①06-index-plug：支柱 Ø3.2→Ø3.4、长 9.2 不变（0.10 mm/边）；②01-base C 形卡座：弹臂 1.8×5→2.8×6 mm、鞍体 r11→12、顶部开口 8.4→8.86 mm（Ø9 轴 0.07 mm/边干涉；臂更厚、卡入力相近）。只需重打 01-base + 06-index-plug；用 reprint/Prism-Dock-216-v9.0-reprint-base-plug.3mf（2 对象，约 19.2 g / 30.3 min）。02 托盘/侧盖/底盖/盖板销/4 支销与 v8.7 验证件全部沿用。",
+      "后处理：清 C 形卡座内弧与顶部开口毛刺，不要用锉刀把弹臂磨松；Ø3.4 支柱与 Ø3.6 孔试插（0.10 mm/边），略紧可 600–800 目砂纸轻磨支柱，略松贴薄胶带；不要扩孔。"
+    ]
+  },
+  "signoff": {
+    "stepTitle": "装配与签核",
+    "stepSubtitle": "实物通过后才标记 release",
+    "stepBody": "依次：C 卡座压入托盘（v9.0 厚臂，Ø9 轴过 8.86 开口） → 装整机（按键 +Y 近侧、USB-C −Y 远侧） → 底盖插入+4 支盖板销 → 托盘顶部放入 40 mm 棱镜（顶面降低1.5mm） → 观看左侧（+X）插销式侧盖 → 观看右侧（−X）USB/后侧（−Y）小轮毂 Ø3.4×9.2 插入四孔盘调 15°/55°；确认后倾方向、C 形卡座强度与插销松紧（应比 v8.9 略紧）。",
+    "steps": [
+      "托盘两侧 Ø9 光轴对准底座 C 形卡座，竖直下压卡入；四档试对位。",
+      "从托盘底部装入整机（屏幕朝上；三键朝后、USB-C 朝前）。",
+      "底盖 46.2 mm 插合部向上插入 46.6 mm 开口/4.4 mm 套环，底盖盖板贴住套环下沿；前/后各 2 支 Ø2.7 盖板销推入至 Ø7 头贴住套环。",
+      "40 mm 分光棱镜直接从托盘顶部放入四个 5 mm 高 L 形定位唇之间（内口 40.8，单边约 0.4 mm）；底面轻贴屏幕，确认 45° 光路方向。不再安装任何棱镜笼架。",
+      "观看左侧（+X）插销式侧盖 Ø3.5 杆插入左光轴 Ø3.6 孔至 Ø16.4 头贴轴端；观看右侧（−X）小轮毂定位销穿托盘右侧 USB/后侧（−Y）耳座孔，插进底座右侧 USB/后侧四孔盘，试 15°/28.33°/41.67°/55°；确认倾角增大时 USB/后侧（−Y）下降、棱镜顶部向 −Y（后）倒、按键侧正面抬起。",
+      "检查 USB-C 供电/按键/四档/压配/插拔/棱镜不晃；在 docs/print-validation-log.json 填 status:\"pass\", date 后再跑 --require-physical。"
+    ]
+  },
+  "physical": {
+    "log": "docs/print-validation-log.json",
+    "required": [
+      {
+        "id": "cover-joint-v7.4",
+        "name": "底盖插入 + 4 支 Ø2.7 盖板销"
+      },
+      {
+        "id": "upper-prism-shell-fit",
+        "name": "设备上半部分外壳 + 四角低定位唇 → 40 mm 棱镜试放（v8.7，顶面降低1.5mm）"
+      },
+      {
+        "id": "insertion-coupon",
+        "name": "最小插入验证（耳座 + 四孔盘，后侧 −Y，Ø3.6 孔，v8.7；配 v8.8 Ø3.0 销）"
+      },
+      {
+        "id": "side-cap-v8.3",
+        "name": "插销式左侧盖（观看左侧）插入左轴孔"
+      },
+      {
+        "id": "full-assembly",
+        "name": "整机装配 + C 形卡座强度 + 四档后倾方向 + v9.0 Ø3.4×9.2 支柱 + USB-C 通电"
+      }
+    ]
+  },
+  "standards": {
+    "sourceOfTruth": "sculta/waveshare-216/*.sculta（Sculta 真布尔），禁止手改 STL；build/*.stl 由 node scripts/build-sculta-parts.mjs 生成。",
+    "rules": [
+      "唯一完整 3MF：Prism-Dock-216-v9.0-final-print.3mf（页面只保留这一个完整 3MF；5 个结构件 + 4 支盖板销 = 9 个打印对象 / 4 色，已排盘、无重叠，约 41.3 g / 66.5 min）；其余文件为 6 个独立 STL，验证件只在 test-coupon 目录。",
+      "已取消独立棱镜笼架：托盘顶面四角直接集成 4 个 5 mm 高 L 形低定位唇（内口 40.8 mm），40 mm 棱镜直接放入托盘；每边中段 28.8 mm 敞开，不设后壁/侧轨/前唇。",
+      "文件名不带 -40mm；棱镜尺寸唯一 40 mm；不再提供 03 棱镜支架或 30 mm 支架/整机 3MF。",
+      "单位 mm / 二进制 STL / 全件单一连通水密实体；库内 STL 必须与 build 输出的三角形顶点签名一致（法线由入库写入器重算）。",
+      "尺寸基线：底座 74×52×49.11（v9.0 C 形卡座）；托盘 69.5×51.4×34.4（v8.7 顶面降低1.5mm）；底盖 51.4×54×6.4；侧盖 9.05×16.4×16.4；小轮毂 10×10×11.5（v8.9 +2mm）；盖板销 7×7×8.4 mm。",
+      "关键配合基线（v9.0）：底座 4 孔 + 耳座孔 Ø3.6 通孔 + 两端 Ø4.2×0.7 导入锥 ↔ 小轮毂 Ø3.4×9.2 支柱（0.10 mm/边）；C 形卡座开口 8.86 ↔ Ø9 光轴（0.07 mm/边干涉，弹臂 2.8×6、鞍体 r12）；套环/盲孔 Ø2.8 ↔ 盖板销 Ø2.7（0.05 mm/边）；左轴 Ø3.6 ↔ 侧盖 Ø3.5 杆（0.05 mm/边）；棱镜 40 ↔ 四角定位唇内口 40.8（0.40 mm/边，唇高 5 mm）。",
+      "新增/修改零件必须同步：.sculta 源 → build → 库 → manifest → 3MF/排盘 → README → DFM → 最小验证件。"
+    ],
+    "outputs": [
+      "01-base.stl",
+      "02-device-shell.stl",
+      "04-rear-cover.stl",
+      "05-side-cap.stl",
+      "06-index-plug.stl",
+      "07-cover-pin.stl"
+    ]
+  },
+  "commands": [
+    "node scripts/print-workflow.mjs --build   # 全链路：Sculta 重建 → 库/3MF → 3 个验证组合 → DFM → 复核",
+    "node scripts/print-workflow.mjs --dfm     # 仅刷新 DFM 后复核",
+    "node scripts/print-workflow.mjs           # 只复核当前产物并写报告",
+    "node scripts/print-workflow.mjs --require-physical # 要求实物签核通过，否则退出码 2"
+  ],
+  "reports": [
+    {
+      "label": "工作流报告（本页同文）",
+      "url": "print-workflow.md"
+    },
+    {
+      "label": "外壳 README",
+      "url": "README.md"
+    },
+    {
+      "label": "验证件总说明",
+      "url": "test-coupon/README.md"
+    },
+    {
+      "label": "棱镜低定位唇试放验证",
+      "url": "test-coupon/prism-cradle-fit-README.md"
+    },
+    {
+      "label": "设备上半部分外壳试放验证",
+      "url": "test-coupon/upper-prism-coupon-README.md"
+    },
+    {
+      "label": "最小插入验证（仅耳座 + 四孔盘）",
+      "url": "test-coupon/insertion-validation-README.md"
+    },
+    {
+      "label": "完整最终打印文件与打印清单（FINAL）",
+      "url": "FINAL-PRINT.md"
+    },
+    {
+      "label": "仅补打三件（底座+外壳+右轮毂插销）",
+      "url": "reprint/README.md"
+    }
+  ]
+}

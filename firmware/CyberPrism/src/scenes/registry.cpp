@@ -38,6 +38,8 @@ void enterSceneSCENEaUf8aECrFacCiAl7();
 void renderSceneSCENEaUf8aECrFacCiAl7(uint32_t now, uint32_t dt);
 void enterSceneSCENEBMiPI6dgIiKvi4bG();
 void renderSceneSCENEBMiPI6dgIiKvi4bG(uint32_t now, uint32_t dt);
+void enterSceneSCENECYb2T1XdI3GVJtTM();
+void renderSceneSCENECYb2T1XdI3GVJtTM(uint32_t now, uint32_t dt);
 void enterSceneSCENEi26DwQDLD4KmcDkq();
 void renderSceneSCENEi26DwQDLD4KmcDkq(uint32_t now, uint32_t dt);
 void enterSceneSCENEi2D6ffxmiHFAZFg1();
@@ -73,6 +75,7 @@ static const SceneEntry kScenes[] = {
   { "SCENE3W1IxR3yO3tf86O2", enterSceneSCENE3W1IxR3yO3tf86O2, renderSceneSCENE3W1IxR3yO3tf86O2 },
   { "SCENEaUf8aECrFacCiAl7", enterSceneSCENEaUf8aECrFacCiAl7, renderSceneSCENEaUf8aECrFacCiAl7 },
   { "SCENEBMiPI6dgIiKvi4bG", enterSceneSCENEBMiPI6dgIiKvi4bG, renderSceneSCENEBMiPI6dgIiKvi4bG },
+  { "SCENECYb2T1XdI3GVJtTM", enterSceneSCENECYb2T1XdI3GVJtTM, renderSceneSCENECYb2T1XdI3GVJtTM },
   { "SCENEi26DwQDLD4KmcDkq", enterSceneSCENEi26DwQDLD4KmcDkq, renderSceneSCENEi26DwQDLD4KmcDkq },
   { "SCENEi2D6ffxmiHFAZFg1", enterSceneSCENEi2D6ffxmiHFAZFg1, renderSceneSCENEi2D6ffxmiHFAZFg1 },
   { "SCENEJOetiCF1veNwK81F", enterSceneSCENEJOetiCF1veNwK81F, renderSceneSCENEJOetiCF1veNwK81F },

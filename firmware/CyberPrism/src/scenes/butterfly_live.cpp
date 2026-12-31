@@ -20,11 +20,13 @@
 
 #define BFLY_QMI_ADDR   0x6B
 #define BFLY_BOOT_PIN   0
+#define BFLY_KEY3_PIN   18   /* Waveshare IO18 / KEY3 用户键（active low，10K 上拉） */
 #define BFLY_SHAKE_G    1.75f
 #define BFLY_SHAKE_COOLDOWN_MS 900u
 #define BFLY_BTN_LONG_MS 600u
 #define BFLY_BTN_COOLDOWN_MS 300u
 #define BFLY_BTN_DOUBLE_MS 650u
+#define BFLY_BTN_DEBOUNCE_MS 25u
 
 /* 安装方向不同导致倾斜反向时，可改这两个符号（默认与参考工程一致）。 */
 #ifndef BFLY_IMU_PITCH_SIGN
@@ -59,6 +61,52 @@ static bool s_have_short = false;
 static uint32_t s_scene_epoch = 0;
 static bool s_bfly_seen = false;       /* 最近是否渲染过蝴蝶（BOOT 的辉光/镜像只作用于蝴蝶场景） */
 static uint32_t s_bfly_seen_ms = 0;
+
+/* BOOT / KEY3 的中断锁存边沿（在帧渲染阻塞期间也不会漏按）。 */
+static bool s_boot_down_flag = false;
+static uint32_t s_key3_action_ms = 0;
+static uint32_t s_key3_down_ms = 0;
+static bool s_key3_down_flag = false;
+static uint32_t s_key3_short_count = 0;
+static uint32_t s_key3_long_count = 0;
+#if BFLY_LIVE_IMU_PROBE
+static volatile uint8_t  s_boot_down_latch = 0;
+static volatile uint8_t  s_boot_up_latch = 0;
+static volatile uint32_t s_boot_down_evt_ms = 0;
+static volatile uint32_t s_boot_up_evt_ms = 0;
+static volatile uint32_t s_boot_isr_last = 0;
+static volatile uint8_t  s_key3_down_latch = 0;
+static volatile uint8_t  s_key3_up_latch = 0;
+static volatile uint32_t s_key3_down_evt_ms = 0;
+static volatile uint32_t s_key3_up_evt_ms = 0;
+static volatile uint32_t s_key3_isr_last = 0;
+
+static void IRAM_ATTR bflyBootIsr() {
+  const uint32_t ms = millis();
+  if ((uint32_t)(ms - s_boot_isr_last) < BFLY_BTN_DEBOUNCE_MS) return;
+  s_boot_isr_last = ms;
+  if (digitalRead(BFLY_BOOT_PIN) == 0) {
+    s_boot_down_evt_ms = ms;
+    s_boot_down_latch = 1;
+  } else {
+    s_boot_up_evt_ms = ms;
+    s_boot_up_latch = 1;
+  }
+}
+
+static void IRAM_ATTR bflyKey3Isr() {
+  const uint32_t ms = millis();
+  if ((uint32_t)(ms - s_key3_isr_last) < BFLY_BTN_DEBOUNCE_MS) return;
+  s_key3_isr_last = ms;
+  if (digitalRead(BFLY_KEY3_PIN) == 0) {
+    s_key3_down_evt_ms = ms;
+    s_key3_down_latch = 1;
+  } else {
+    s_key3_up_evt_ms = ms;
+    s_key3_up_latch = 1;
+  }
+}
+#endif
 
 /* ---------------- 96 颗共享粒子池 ---------------- */
 typedef struct {
@@ -316,11 +364,17 @@ void bflyLiveBegin() {
   /* amoledBegin() 已经执行 Wire.begin(15, 14)；这里共享同一条 I2C。 */
   Wire.setClock(400000);
   pinMode(BFLY_BOOT_PIN, INPUT_PULLUP);
+  pinMode(BFLY_KEY3_PIN, INPUT_PULLUP);
   s_btn_ok = true;
   bfly_imu_init();
   s_btn_prev = (uint32_t)digitalRead(BFLY_BOOT_PIN);
-  Serial.printf("[bfly] live: imu=%s booth=%s\n",
-                s_imu_ok ? "QMI8658" : "none(synthetic sway)", s_btn_ok ? "GPIO0" : "off");
+#if BFLY_LIVE_IMU_PROBE
+  attachInterrupt(digitalPinToInterrupt(BFLY_BOOT_PIN), bflyBootIsr, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(BFLY_KEY3_PIN), bflyKey3Isr, CHANGE);
+#endif
+  Serial.printf("[bfly] live: imu=%s booth=%s key3=%s\n",
+                s_imu_ok ? "QMI8658" : "none(synthetic sway)",
+                s_btn_ok ? "GPIO0" : "off", s_btn_ok ? "GPIO18" : "off");
 #endif
 }
 
@@ -329,6 +383,80 @@ void bflyLiveResetScene() {
   s_burst = 0.0f;
   s_burst_integral = 0.0f;
   s_scene_epoch += 1;
+}
+
+/* 处理一次完整按键（按下→释放），duration 取中断锁存的两端毫秒。 */
+static void bflyEmitBootEvent(uint32_t upMs, uint32_t downMs) {
+  if ((uint32_t)(upMs - s_btn_action_ms) <= BFLY_BTN_COOLDOWN_MS) return;
+  s_btn_action_ms = upMs;
+  /* 蝴蝶专用 BOOT 行为只在最近 600ms 内渲染过蝴蝶时执行；雪人/鱼群/时钟等
+     场景里按键同样产生通用事件计数器，但不再偷偷改掉蝴蝶的镜像/辉光状态。 */
+  const bool butterflyActive = s_bfly_seen && (uint32_t)(millis() - s_bfly_seen_ms) < 600u;
+  if ((uint32_t)(upMs - downMs) >= BFLY_BTN_LONG_MS) {
+    s_long_count += 1;
+    s_have_short = false;   /* 长按结束双击判定序列 */
+    if (butterflyActive) {
+      s_mirror = -s_mirror;
+      Serial.printf("[bfly] mirror %s\n", s_mirror > 0 ? "on" : "off");
+    }
+  } else {
+    s_short_count += 1;
+    if (s_have_short && (uint32_t)(upMs - s_last_short_ms) <= BFLY_BTN_DOUBLE_MS) {
+      s_double_count += 1;
+      s_have_short = false;
+    } else {
+      s_last_short_ms = upMs;
+      s_have_short = true;
+    }
+    if (butterflyActive) {
+      s_halo_override = s_last_halo ? 0 : 1;
+      Serial.printf("[bfly] halo %s\n", s_halo_override ? "on" : "off");
+    }
+  }
+}
+
+static void bflyEmitKey3Event(uint32_t upMs, uint32_t downMs) {
+  if ((uint32_t)(upMs - s_key3_action_ms) <= BFLY_BTN_COOLDOWN_MS) return;
+  s_key3_action_ms = upMs;
+  if ((uint32_t)(upMs - downMs) >= BFLY_BTN_LONG_MS) {
+    s_key3_long_count += 1;
+  } else {
+    s_key3_short_count += 1;
+  }
+}
+
+/* 高频按键轮询：主循环每轮调用；边沿由 GPIO 中断锁存，渲染/推屏阻塞期间也
+   不会漏掉一次短按。按键事件按“按下→释放”配对；上电时已按住的键不产生事件。 */
+void bflyLiveButtonPoll(uint32_t nowMs) {
+  (void)nowMs;
+#if BFLY_LIVE_IMU_PROBE
+  if (!s_btn_ok) return;
+  bool bd = false, bu = false, kd = false, ku = false;
+  uint32_t bdm = 0, bum = 0, kdm = 0, kum = 0;
+  noInterrupts();
+  if (s_boot_down_latch) { bdm = s_boot_down_evt_ms; s_boot_down_latch = 0; bd = true; }
+  if (s_boot_up_latch) { bum = s_boot_up_evt_ms; s_boot_up_latch = 0; bu = true; }
+  if (s_key3_down_latch) { kdm = s_key3_down_evt_ms; s_key3_down_latch = 0; kd = true; }
+  if (s_key3_up_latch) { kum = s_key3_up_evt_ms; s_key3_up_latch = 0; ku = true; }
+  interrupts();
+
+  if (bd) {
+    s_btn_down_ms = bdm;
+    s_boot_down_flag = true;
+  }
+  if (bu && s_boot_down_flag) {
+    s_boot_down_flag = false;
+    bflyEmitBootEvent(bum, s_btn_down_ms);
+  }
+  if (kd) {
+    s_key3_down_ms = kdm;
+    s_key3_down_flag = true;
+  }
+  if (ku && s_key3_down_flag) {
+    s_key3_down_flag = false;
+    bflyEmitKey3Event(kum, s_key3_down_ms);
+  }
+#endif
 }
 
 void bflyLiveTick(uint32_t nowMs, uint32_t dtMs) {
@@ -372,41 +500,9 @@ void bflyLiveTick(uint32_t nowMs, uint32_t dtMs) {
     if (s_burst < 0.0f) s_burst = 0.0f;
   }
 
-#if defined(CO5300_WAVESHARE) && defined(ESP32)
-  if (s_btn_ok) {
-    int btn = digitalRead(BFLY_BOOT_PIN);
-    if (s_btn_prev == 1 && btn == 0) {
-      s_btn_down_ms = nowMs;
-    } else if (s_btn_prev == 0 && btn == 1 && nowMs - s_btn_action_ms > BFLY_BTN_COOLDOWN_MS) {
-      s_btn_action_ms = nowMs;
-      /* 蝴蝶专用 BOOT 行为只在最近 600ms 内渲染过蝴蝶时执行；雪人/鱼群/时钟等
-         场景里按键同样产生通用事件计数器，但不再偷偷改掉蝴蝶的镜像/辉光状态。 */
-      const bool butterflyActive = s_bfly_seen && (uint32_t)(millis() - s_bfly_seen_ms) < 600u;
-      if (nowMs - s_btn_down_ms >= BFLY_BTN_LONG_MS) {
-        s_long_count += 1;
-        s_have_short = false;   /* 长按结束双击判定序列 */
-        if (butterflyActive) {
-          s_mirror = -s_mirror;
-          Serial.printf("[bfly] mirror %s\n", s_mirror > 0 ? "on" : "off");
-        }
-      } else {
-        s_short_count += 1;
-        if (s_have_short && (uint32_t)(nowMs - s_last_short_ms) <= BFLY_BTN_DOUBLE_MS) {
-          s_double_count += 1;
-          s_have_short = false;
-        } else {
-          s_last_short_ms = nowMs;
-          s_have_short = true;
-        }
-        if (butterflyActive) {
-          s_halo_override = s_last_halo ? 0 : 1;
-          Serial.printf("[bfly] halo %s\n", s_halo_override ? "on" : "off");
-        }
-      }
-    }
-    s_btn_prev = (uint32_t)btn;
-  }
-#endif
+  // BOOT / KEY3 的边沿由中断锁存，主循环高频轮询 bflyLiveButtonPoll() 消费；
+  // 这里兜底再处理一次（正常已在 loop 中处理完，不会重复计数）。
+  bflyLiveButtonPoll(nowMs);
   (void)acc_x; (void)acc_y; (void)acc_z;
 }
 
@@ -427,4 +523,6 @@ void bflyLiveReportHalo(int halo) {
 uint32_t bflyLiveShortPressCount() { return s_short_count; }
 uint32_t bflyLiveLongPressCount() { return s_long_count; }
 uint32_t bflyLiveDoublePressCount() { return s_double_count; }
+uint32_t bflyLiveKey3ShortPressCount() { return s_key3_short_count; }
+uint32_t bflyLiveKey3LongPressCount() { return s_key3_long_count; }
 uint32_t bflyLiveSceneEpoch() { return s_scene_epoch; }

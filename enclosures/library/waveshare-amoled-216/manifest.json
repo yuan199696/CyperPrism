@@ -2,7 +2,7 @@
   "ok": true,
   "id": "waveshare-amoled-216",
   "library": true,
-  "libraryVersion": "9",
+  "libraryVersion": "39",
   "special": "waveshare-216-tilt-dock",
   "createdAt": "2026-12-19T00:00:00.000Z",
   "title": "Waveshare 2.16 · Tilt Dock",
@@ -10,7 +10,7 @@
   "preset": {
     "id": "waveshare-amoled-216",
     "name": "Waveshare 2.16 · Tilt Dock",
-    "description": "为微雪 ESP32-S3-Touch-AMOLED-2.16 专属设计：屏幕朝上、30/40 mm 棱镜位于有效显示区正上方，84×62 mm 紧凑底座，加厚拨杆俯仰 15°–55°，免螺丝卡扣。"
+    "description": "为微雪 ESP32-S3-Touch-AMOLED-2.16 专属设计：屏幕朝上、40 mm 棱镜位于显示区正上方；74×52 mm 底座。v9.0：**取消独立棱镜笼架**，托盘顶面四角直接集成 4 个 5 mm 高 L 形低角棱镜定位唇（内口 40.8 mm，单边 0.4 mm 间隙），40 mm 棱镜直接放入托盘、底面轻贴屏幕；每边中段 28.8 mm 敞开，几乎不遮挡棱镜。托盘—底座仍为 v6.3 顶部开口 C 形卡座（光轴向下压入）；**底盖与设备外壳为插入式**——底盖 46.2 mm 插合部向上插入托盘底部 46.6 mm 开口 + 4.4 mm 套环，再用 4 支 Ø2.7×6.4 侧插销（Ø7×2.0 头）从前后两侧推入套环 Ø2.8 孔并进入底盖 Ø2.8 盲孔 3.8 mm 固定；**v8.7 俯仰机构在观看右侧（−X）、USB/后侧（−Y）**：底座 r22 四孔盘（孔角 255/241.67/228.33/215° → 15/28.33/41.67/55°）与托盘偏心耳座/调节拨杆都向后；倾角越大 USB 侧越低，棱镜顶部向 −Y（后）倒；可抽拔小轮毂定位销锁定四档；**v8.7 托盘顶面与四角低定位唇降低 1.5 mm（z14.6→13.1）**，屏幕面相对外壳上边抬高 1.5 mm；**左侧盖为插销式**：Ø16.4×2.0 头 + Ø3.5×6.1 插杆，插入托盘左光轴端面 Ø3.6 孔 7.0 mm，摩擦固定可拔；**v8.2 左右侧镂空放大**：+X 扬声器/MIC1 侧与 −X microSD/MIC2 侧的下前大窗均 18.5×20 mm（原 14×14 / 10×13），后部 MIC 窗 18.5×20 mm（v8.5）；从按键侧观看时左=扬声器、右=microSD；**v8.3 左右光轴调正**：观看左侧(+X)=空心轴+插销式侧盖，观看右侧(−X)=实心耳座+底座四孔盘（调节拨杆在右手边）；三键在观看近侧(+Y)、USB-C 在远侧(−Y)；**v8.5 后部 MIC 窗（原 9×14）放大到 18.5×20 mm**，与前面大窗同尺寸；光轴中央带 y−4.5…+4.8 与顶/底轨 1.9 mm 保留；**v8.6 插销孔加大**：底座四孔与托盘耳座孔统一 Ø3.6 通孔（原 Ø3.0/Ø3.1，对 Ø2.8 小轮毂 0.40 mm/边），孔两端加 Ø4.2×0.7 mm 导入锥；底座四孔盘扇形 99–151°→94–156° 保住端部（v8.7 又转回 −Y 204–266°）；**v8.9 小轮毂支柱 Ø3.0→Ø3.2、长 7.2→9.2 mm（+2 mm；总高 9.5→11.5）**，0.20 mm/边、穿出底座盘 2.5 mm；**v9.0 插销再粗 Ø3.2→Ø3.4（Ø3.6 孔内 0.10 mm/边），并加强底座 C 形卡座：弹臂径向 1.8→2.8 mm、宽 5→6 mm，鞍体 r11→12 mm，顶部开口 8.4→8.86 mm（Ø9 光轴仍卡入，0.07 mm/边干涉）**；全水密、免螺丝。"
   },
   "device": {
     "name": "Waveshare ESP32-S3-Touch-AMOLED-2.16",
@@ -33,9 +33,13 @@
   "colors": {
     "base": "#1b2733",
     "shell": "#ece7dc",
-    "prismHolder": "#14d7e6",
     "rearCover": "#2e4c5a",
-    "sideCap": "#ff3d8b"
+    "sideCap": "#ff3d8b",
+    "indexPlug": "#ff3d8b",
+    "coverPin1": "#ff3d8b",
+    "coverPin2": "#ff3d8b",
+    "coverPin3": "#ff3d8b",
+    "coverPin4": "#ff3d8b"
   },
   "params": {
     "boardId": "waveshare-amoled-216",
@@ -50,9 +54,8 @@
       "h": 38.8,
       "t": 1.5
     },
-    "prism": 30,
+    "prism": 40,
     "prismOptions": [
-      30,
       40
     ],
     "wall": 2.4,
@@ -60,14 +63,18 @@
     "colors": {
       "base": "#1b2733",
       "shell": "#ece7dc",
-      "prismHolder": "#14d7e6",
       "rearCover": "#2e4c5a",
-      "sideCap": "#ff3d8b"
+      "sideCap": "#ff3d8b",
+      "indexPlug": "#ff3d8b",
+      "coverPin1": "#ff3d8b",
+      "coverPin2": "#ff3d8b",
+      "coverPin3": "#ff3d8b",
+      "coverPin4": "#ff3d8b"
     },
     "outer": {
-      "w": 84,
-      "d": 62,
-      "h": 98,
+      "w": 74,
+      "d": 55,
+      "h": 100,
       "innerW": 46.6,
       "innerD": 23.4
     },
@@ -75,60 +82,45 @@
       "minDeg": 15,
       "maxDeg": 55,
       "axis": "horizontal",
-      "lock": "reinforced shell-side detent lever (3.2 mm wide, 1.8 mm arm, broad root) + 5 low bumps on right cradle face (screwless)"
+      "lock": "v9.0: viewer-right (-X), USB/back side (-Y): 4 axial dia-3.6 through holes in base dial at r22 (world 255/241.67/228.33/215 deg for 15/28.33/41.67/55 deg; pitch 5.12 mm; sector 204..266 deg; both faces dia-4.2 x 0.7 mm lead-in cones), eccentric dia-3.6 ear hole at r22/270 deg on tray right (-X), -Y with dia-4.2 x 0.7 mm lead-ins at both faces; 0.10 mm/side nominal clearance for dia-3.4 x 9.2 post (v9.0; v8.9 was dia-3.2 x 9.2); length 9.2, protrudes 2.5 mm behind dial; increasing tilt drops the USB side (-Y) and leans the prism top BACK toward -Y (away from the button-side viewer) (screwless)"
     }
   },
   "files": [
     {
       "key": "kit",
-      "file": "Prism-Dock-216-kit.3mf",
-      "label": "多色整机 · 30 mm 棱镜（5 个对象 + 颜色，预排盘）",
-      "triangles": 5536,
+      "file": "Prism-Dock-216-v9.0-final-print.3mf",
+      "label": "完整最终打印文件 · v9.0（5 结构件 + 4 只盖板侧插销 / 4 色 / 9 对象，预排盘）· 唯一整机 3MF",
+      "triangles": 8270,
       "bounds": {
         "size": [
-          84,
-          62,
-          49.3
+          74,
+          54,
+          49.1
         ]
       },
       "isBundle": true,
-      "url": "/enclosures/library/waveshare-amoled-216/Prism-Dock-216-kit.3mf"
-    },
-    {
-      "key": "kit",
-      "file": "Prism-Dock-216-kit-40mm.3mf",
-      "label": "多色整机 · 40 mm 棱镜（5 个对象 + 颜色，预排盘）",
-      "triangles": 5488,
-      "bounds": {
-        "size": [
-          84,
-          62,
-          49.3
-        ]
-      },
-      "isBundle": true,
-      "url": "/enclosures/library/waveshare-amoled-216/Prism-Dock-216-kit-40mm.3mf"
+      "url": "/enclosures/library/waveshare-amoled-216/Prism-Dock-216-v9.0-final-print.3mf"
     },
     {
       "key": "base",
       "file": "01-base.stl",
-      "label": "紧凑底座 84×62 · 顶部开口 C 形卡座、走线槽与 5 个低位定位凸点",
-      "triangles": 2028,
+      "label": "紧凑底座 74×52 · 加强 C 形卡座（弹臂2.8×6、鞍体r12、开口8.86）、走线槽、观看右侧（−X）USB/后侧（−Y）r22 四孔定位盘（4×Ø3.6 + Ø4.2 导入锥）",
+      "triangles": 3930,
       "bounds": {
         "min": [
-          -42,
-          -31,
+          -37,
+          -26,
           0
         ],
         "max": [
-          42,
-          31,
-          49.3
+          37,
+          26,
+          49.1
         ],
         "size": [
-          84,
-          62,
-          49.3
+          74,
+          52,
+          49.1
         ]
       },
       "url": "/enclosures/library/waveshare-amoled-216/01-base.stl"
@@ -136,95 +128,47 @@
     {
       "key": "shell",
       "file": "02-device-shell.stl",
-      "label": "设备托盘 · 屏幕朝上、六处接口窗、光轴、加厚拨杆与四角卡座",
-      "triangles": 2136,
+      "label": "设备托盘 · 屏幕朝上、六处接口窗、C 卡座光轴、底部 4.4 mm 插接套环（4 个 Ø2.8 侧销孔）、观看右侧（−X）USB/后侧（−Y）耳座（Ø3.6 孔 + Ø4.2 导入锥）与四角 5 mm L 形低棱镜定位唇（v8.7 顶面 z13.1）",
+      "triangles": 2044,
       "bounds": {
         "min": [
-          -33.5,
-          -27.2,
-          -11.9
+          -36,
+          -25.7,
+          -16.3
         ],
         "max": [
-          36,
-          27.2,
-          20.4
+          33.5,
+          25.7,
+          18.1
         ],
         "size": [
           69.5,
-          54.4,
-          32.3
+          51.4,
+          34.4
         ]
       },
       "url": "/enclosures/library/waveshare-amoled-216/02-device-shell.stl"
     },
     {
-      "key": "prismHolder",
-      "file": "03-prism-holder.stl",
-      "label": "棱镜笼架 · 30 mm 棱镜位（屏幕正上方）与四只定位脚",
-      "triangles": 432,
-      "bounds": {
-        "min": [
-          -25.6,
-          -25.6,
-          14.8
-        ],
-        "max": [
-          25.6,
-          25.6,
-          37.5
-        ],
-        "size": [
-          51.2,
-          51.2,
-          22.7
-        ]
-      },
-      "url": "/enclosures/library/waveshare-amoled-216/03-prism-holder.stl"
-    },
-    {
-      "key": "prismHolder40",
-      "file": "03-prism-holder-40mm.stl",
-      "label": "棱镜笼架 · 40 mm 棱镜位（屏幕正上方）与四只定位脚",
-      "triangles": 384,
-      "bounds": {
-        "min": [
-          -25.6,
-          -25.6,
-          14.8
-        ],
-        "max": [
-          25.6,
-          25.6,
-          37.5
-        ],
-        "size": [
-          51.2,
-          51.2,
-          22.7
-        ]
-      },
-      "url": "/enclosures/library/waveshare-amoled-216/03-prism-holder-40mm.stl"
-    },
-    {
       "key": "rearCover",
       "file": "04-rear-cover.stl",
-      "label": "底盖 · 前/后 4 只卡扣 + 散热筋",
-      "triangles": 492,
+      "label": "底盖 · 4.4 mm 向上插入插合部（4 个 Ø2.8 盲销孔，深 4.0）+ 平底凹槽散热筋",
+      "triangles": 656,
       "bounds": {
         "min": [
           -25.7,
-          -30.4,
-          -18
+          -28.3,
+          -18.3
         ],
         "max": [
           25.7,
-          30.4,
-          -5.4
+          25.7,
+          -11.9
         ],
         "size": [
           51.4,
-          60.8,
-          12.6
+          54,
+          6.4
         ]
       },
       "url": "/enclosures/library/waveshare-amoled-216/04-rear-cover.stl"
@@ -232,59 +176,108 @@
     {
       "key": "sideCap",
       "file": "05-side-cap.stl",
-      "label": "按压侧盖 · 左侧轴盖",
-      "triangles": 448,
+      "label": "插销式左侧盖 · Ø16.4×2.0 头 + Ø3.5×6.1 插杆（入左光轴 Ø3.6 孔，深 7.8 mm）",
+      "triangles": 380,
       "bounds": {
         "min": [
-          -35.2,
+          26.5,
           -8.2,
           -8.2
         ],
         "max": [
-          -31.8,
+          35.5,
           8.2,
           8.2
         ],
         "size": [
-          3.3,
+          9,
           16.4,
           16.4
         ]
       },
       "url": "/enclosures/library/waveshare-amoled-216/05-side-cap.stl"
+    },
+    {
+      "key": "indexPlug",
+      "file": "06-index-plug.stl",
+      "label": "可抽拔定位销 · 小轮毂（Ø10×3 旋钮 + Ø3.4×9.2 支柱，v9.0）",
+      "triangles": 252,
+      "bounds": {
+        "min": [
+          -5,
+          -5,
+          0
+        ],
+        "max": [
+          5,
+          5,
+          11.5
+        ],
+        "size": [
+          10,
+          10,
+          11.5
+        ]
+      },
+      "url": "/enclosures/library/waveshare-amoled-216/06-index-plug.stl"
+    },
+    {
+      "key": "coverPin1",
+      "file": "07-cover-pin.stl",
+      "label": "侧插销 1/4 · Ø7×2.0 头 + Ø2.7×6.4 杆（左前）",
+      "triangles": 252,
+      "bounds": {
+        "min": [
+          -3.5,
+          -3.5,
+          0
+        ],
+        "max": [
+          3.5,
+          3.5,
+          8.4
+        ],
+        "size": [
+          7,
+          7,
+          8.4
+        ]
+      },
+      "url": "/enclosures/library/waveshare-amoled-216/07-cover-pin.stl"
     }
   ],
   "readme": "/enclosures/library/waveshare-amoled-216/README.md",
   "preview": "/enclosures/library/waveshare-amoled-216/preview.svg",
   "hardware": [
-    "无需螺丝 / 螺母 / 工具：俯仰为顶部开口 C 形卡座 + 外壳右侧柔性拨杆 + 右卡座端面 5 个定位凸点；棱镜笼架为四只方形定位脚压入屏幕上方四角卡座；底盖为前/后两边 4 只弹性卡扣卡入托盘底部凸缘"
+    "无需螺丝 / 螺母 / 工具：托盘—底座为顶部开口 C 形卡座 + Ø9 光轴（向下压入；v9.0 弹臂 2.8×6 mm、鞍体 r12、开口 8.86 mm，每侧卡口过盈 0.07 mm，比 v8.x 的薄臂 1.8×5 / 开口 8.4 更耐用）；**底盖—设备外壳 = 插入式 + 4 支独立盖板侧插销**：底盖 46.2 mm 插合部向上插入托盘底部 46.6 mm 开口，4.4 mm 高套环包住；把 4 支 Ø2.7×6.4 插销（Ø7×2.0 头）分别从左前、右前、左后、右后（x=±15，z 托盘局部 −14.1）水平推入套环 Ø2.8 孔，再进入底盖插合部 Ø2.8 盲孔 3.8 mm（孔深 4.0 mm）；拔掉 4 支销即可向下取下底盖；**v8.7 俯仰机构 = 观看右侧（−X）、USB/后侧（−Y）r22 四孔盘 + 偏心耳座/调节拨杆**：可抽拔小轮毂定位销（v9.0：Ø3.4×9.2 支柱）穿过 Ø3.6 耳座孔插入 4×Ø3.6 底座孔锁定（15°/28.33°/41.67°/55°）；孔两端均有 Ø4.2×0.7 mm 导入锥，0.10 mm/边标称间隙（v9.0 支柱 Ø3.4×9.2；仍长 9.2mm）；倾角越大 USB/后侧越低，棱镜顶部向 −Y（后）倒、按键侧正面抬起；**v8.7 托盘顶面/四角低定位唇整体降低 1.5 mm（z13.1，唇高 5 mm → 顶 z18.1）**，屏幕面相对上边抬高 1.5 mm；**v9.0 小轮毂支柱 Ø3.4×9.2**（Ø3.6 孔内 0.10 mm/边；长 9.2 不变）；**左侧盖为插销式**：Ø16.4×2.0 头 + Ø3.5×6.1 插杆，直接插进托盘左光轴端面 Ø3.6 孔 7.0 mm（孔深 7.8 mm），头贴轴端、靠 0.05 mm/边摩擦固定，可拔；**v8.0 棱镜固定 = 托盘顶部四角一体式 L 形低定位唇**：40 mm 棱镜直接从上方放入，四角内侧面 20.4 mm（单边 0.4 mm 间隙），5 mm 高，前/后/左/右每边中段 28.8 mm 完全敞开；不要笼架，不遮挡；**v8.2 左右各两个大侧窗 18.5×20 mm（前=扬声器/microSD，后=v8.5 放大后的 MIC1/MIC2，原 9×14），尽量让扬声器/microSD/MIC 完全露出（按键侧看左=扬声器、右=microSD）；**v8.3 观看左侧(+X)=插销式侧盖、观看右侧(−X)=调节耳座/四孔盘**"
   ],
   "printLayout": {
     "bed": "256 × 256 mm (Bambu Lab P3C: 256×256×260 mm)",
     "arranged": true,
     "transforms": {
       "base": "1 0 0 0 1 0 0 0 1 70 65 0",
-      "shell": "1 0 0 0 1 0 0 0 1 171.5 50.7 11.9",
-      "prismHolder": "1 0 0 0 1 0 0 0 1 221.6 145.6 -14.8",
-      "rearCover": "1 0 0 0 1 0 0 0 1 165.7 145.7 18",
-      "sideCap": "0 0 1 1 0 0 0 1 0 231 198 35.2"
+      "shell": "1 0 0 0 1 0 0 0 1 171.5 50.7 16.3",
+      "rearCover": "1 0 0 0 1 0 0 0 1 165.7 145.7 18.3",
+      "sideCap": "0 0 -1 -1 0 0 0 1 0 231 198 35.5",
+      "indexPlug": "1 0 0 0 1 0 0 0 1 225 232 0",
+      "coverPin1": "1 0 0 0 1 0 0 0 1 8 240 0",
+      "coverPin2": "1 0 0 0 1 0 0 0 1 17 240 0",
+      "coverPin3": "1 0 0 0 1 0 0 0 1 26 240 0",
+      "coverPin4": "1 0 0 0 1 0 0 0 1 35 240 0"
     },
     "variants": {
-      "30mm": {
-        "base": "1 0 0 0 1 0 0 0 1 70 65 0",
-        "shell": "1 0 0 0 1 0 0 0 1 171.5 50.7 11.9",
-        "prismHolder": "1 0 0 0 1 0 0 0 1 221.6 145.6 -14.8",
-        "rearCover": "1 0 0 0 1 0 0 0 1 165.7 145.7 18",
-        "sideCap": "0 0 1 1 0 0 0 1 0 231 198 35.2"
-      },
       "40mm": {
         "base": "1 0 0 0 1 0 0 0 1 70 65 0",
-        "shell": "1 0 0 0 1 0 0 0 1 171.5 50.7 11.9",
-        "prismHolder": "1 0 0 0 1 0 0 0 1 221.6 145.6 -14.8",
-        "rearCover": "1 0 0 0 1 0 0 0 1 165.7 145.7 18",
-        "sideCap": "0 0 1 1 0 0 0 1 0 231 198 35.2"
+        "shell": "1 0 0 0 1 0 0 0 1 171.5 50.7 16.3",
+        "rearCover": "1 0 0 0 1 0 0 0 1 165.7 145.7 18.3",
+        "sideCap": "0 0 -1 -1 0 0 0 1 0 231 198 35.5",
+        "indexPlug": "1 0 0 0 1 0 0 0 1 225 232 0",
+        "coverPin1": "1 0 0 0 1 0 0 0 1 8 240 0",
+        "coverPin2": "1 0 0 0 1 0 0 0 1 17 240 0",
+        "coverPin3": "1 0 0 0 1 0 0 0 1 26 240 0",
+        "coverPin4": "1 0 0 0 1 0 0 0 1 35 240 0"
       }
     },
-    "note": "3MF 内已按 256×256 热床预排 5 个零件并转好打印方向；P3C 可直接导入，再选择机型/分配 5 个打印头耗材/开启支撑并切片。"
+    "note": "3MF 内已按 256×256 热床预排 9 个打印对象（6 件结构 + 4 支盖板销，4 色）并转好打印方向；P3C 可直接导入，再选择机型/分配 4 个打印头耗材/开启支撑并切片。"
   }
 }

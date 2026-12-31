@@ -1,0 +1,14 @@
+# Waveshare 2.16 Tilt Dock · v9.0 removable index hub (selector plug)
+# Printed flange-down: flange dia 10 x 3.0 mm, post dia 3.4 x 9.2 mm.
+# v9.0 (trial feedback: still slightly loose):
+#   post dia 3.2 -> 3.4 (+0.2 mm; clearance in Ø3.6 holes 0.20 -> 0.10 mm/side)
+#   post length stays 9.2 mm (total height 11.5 mm); knob Ø10 x 3.0 unchanged.
+#   sockets/hole sizes unchanged.
+# Installed: post overlaps the flange 0.7 mm; passes through 2.5 mm ear +
+# 0.5 mm gap + 3.0 mm base dial and now protrudes 2.5 mm behind the dial
+# (was 0.5 mm).  Sand post if tight, tape if loose.
+units("mm")
+part = union([
+  cyl(5.0, 3.0, z0=0),
+  cyl(1.7, 9.2, z0=2.3),
+])

@@ -1,0 +1,8 @@
+{
+  "workflowVersion": "1.0",
+  "note": "实物试打签核记录（模板）。把本文件复制到 profile.physical.log 指定路径；每个 physical.required.id 一条，初始 pending。只有实物确认通过后，把 status 改成 pass 并填写 date（YYYY-MM-DD）与 notes。自动 DFM 不能代替本记录。",
+  "records": [
+    { "id": "interface-pair", "name": "关键接口配对验证", "status": "pending", "date": "", "printedBy": "", "notes": "" },
+    { "id": "full-assembly", "name": "整机装配与功能", "status": "pending", "date": "", "printedBy": "", "notes": "" }
+  ]
+}

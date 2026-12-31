@@ -16,6 +16,8 @@
  *               hatType,hatR,hatG,hatB,mood,scarfR,scarfG,scarfB
  *               （兼容旧 13 / 18 项 CSV，缺省帽型 / 帽色 / 表情 / 围巾色按默认补齐）
  *   tree  = 11：species,size,leaves,leafSize,fallSpeed,wind,ground,bright,backdrop,imu,mirror
+ *   typing= 16：size,colorR,colorG,colorB,accentR,accentG,accentB,fade,fadeDur,life,glow,
+ *               sound,volume,backdrop,mirror,demo
  */
 #pragma once
 
@@ -26,6 +28,7 @@
 #define ELEM_CFG_RING  3
 #define ELEM_CFG_SNOW  4
 #define ELEM_CFG_TREE  5
+#define ELEM_CFG_TYPING 6
 
 void elemCfgSet(int kind, const char *csv);
 void elemCfgClear();

@@ -40,6 +40,12 @@ import {
   CFG_LEN as AUTUMN_TREE_CFG_LEN,
   configValues as autumnTreeConfigValues,
 } from './effects/autumn-tree.js';
+import {
+  DEFAULTS as KEYBOARD_TYPING_DEFAULTS,
+  CONTROLS as KEYBOARD_TYPING_CONTROLS,
+  CFG_LEN as KEYBOARD_TYPING_CFG_LEN,
+  configValues as keyboardTypingConfigValues,
+} from './effects/keyboard-typing.js';
 
 const DESCRIPTORS = {
   20: {
@@ -82,9 +88,17 @@ const DESCRIPTORS = {
     len: AUTUMN_TREE_CFG_LEN,
     configValues: autumnTreeConfigValues,
   },
+  25: {
+    id: 6,
+    name: 'keyboard-typing',
+    defaults: KEYBOARD_TYPING_DEFAULTS,
+    controls: KEYBOARD_TYPING_CONTROLS,
+    len: KEYBOARD_TYPING_CFG_LEN,
+    configValues: keyboardTypingConfigValues,
+  },
 };
 
-const CONFIGURABLE_SHAPES = new Set([19, 20, 21, 22, 23, 24]);
+const CONFIGURABLE_SHAPES = new Set([19, 20, 21, 22, 23, 24, 25]);
 
 function configOfElement(shape, src) {
   const desc = DESCRIPTORS[shape];

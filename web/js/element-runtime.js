@@ -35,6 +35,7 @@ const CPP_ENTRY_BY_KIND = {
   22: 'elMusicRing',
   23: 'elSnowfall',
   24: 'elAutumnTree',
+  25: 'elKeyboardTyping',
 };
 
 const DEFAULT_CPP_ARGS = ['x', 'y', 'size', 'color', 'tt', 'speed', 'phase', 'count'];

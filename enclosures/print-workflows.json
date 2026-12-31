@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0",
+  "generatedAt": "2026-12-31T10:20:41.155Z",
+  "profiles": [
+    {
+      "id": "waveshare-amoled-216",
+      "name": "Waveshare 2.16 · Tilt Dock",
+      "version": "v9.0",
+      "libraryId": "waveshare-amoled-216",
+      "workflowUrl": "/enclosures/library/waveshare-amoled-216/workflow.json",
+      "reportUrl": "/enclosures/library/waveshare-amoled-216/print-workflow.md",
+      "status": {
+        "automated": "pass",
+        "physical": "pending",
+        "releaseReady": false,
+        "label": "自动化通过 · 待实物试打签核"
+      },
+      "summary": {
+        "massG": 41.3,
+        "timeMin": 67,
+        "parts": 6,
+        "colors": 4,
+        "kitObjects": 9,
+        "bundleFile": "Prism-Dock-216-v9.0-final-print.3mf",
+        "bundleObjects": 9,
+        "printBox": {
+          "min": [
+            4.5,
+            25,
+            0
+          ],
+          "max": [
+            239.2,
+            243.5,
+            49.1
+          ]
+        }
+      },
+      "generatedAt": "2026-12-31T10:20:41.155Z"
+    }
+  ]
+}

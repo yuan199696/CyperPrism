@@ -715,7 +715,7 @@ function fillDefaults(defaults) {
   $('#flashPass').value = storedWifiPassword !== null ? storedWifiPassword : '';
   $('#flashRotation').value = String(defaults.rotation ?? 0);
   $('#flashYOffset').value = String(defaults.yOffset ?? 0);
-  $('#flashMirrorMode').value = currentModule() === 'waveshare_amoled216' ? 'y' : 'x';
+  $('#flashMirrorMode').value = 'x';
   $('#flashNoRst').checked = Boolean(defaults.noRst);
   $('#flashColorOrder').value = defaults.colorOrder || 'bgr';
   $('#flashInversion').checked = Boolean(defaults.inversion);
@@ -1978,9 +1978,9 @@ export function initFlasher({ toast }) {
       if (colorOrder) colorOrder.value = 'rgb';
       writeStore(STORAGE_KEYS.colorOrder, 'rgb');
     }
-    // Waveshare AMOLED 默认上下镜像；其他模组默认左右镜像。
+    // 所有模组（含 Waveshare AMOLED）默认左右镜像。
     const mirrorMode = $('#flashMirrorMode');
-    if (mirrorMode) mirrorMode.value = currentModule() === 'waveshare_amoled216' ? 'y' : 'x';
+    if (mirrorMode) mirrorMode.value = 'x';
     syncModuleUi({ applyPins: true, applyPsram: false });
     state.status = null;
     updateButtons();

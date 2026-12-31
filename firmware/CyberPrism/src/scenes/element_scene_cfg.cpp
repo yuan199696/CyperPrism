@@ -19,6 +19,7 @@ static int expected_len(int kind) {
     case ELEM_CFG_RING: return 18;
     case ELEM_CFG_SNOW: return 21;
     case ELEM_CFG_TREE: return 11;
+    case ELEM_CFG_TYPING: return 16;
     default: return 0;
   }
 }

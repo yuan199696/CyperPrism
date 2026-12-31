@@ -1,0 +1,14 @@
+# Waveshare 2.16 Tilt Dock · v8.3 plug-in LEFT side cap (viewer-left, +X)
+# v8.3: with the viewer at the button side (+Y), the side cap is on the LEFT
+# (+X), while the adjustment ear/dial are on the viewer's RIGHT (-X).
+# The cap is a PIN that inserts into the viewer-left hollow axle: the Ø3.5 x 6.1
+# shaft (with a Ø2.8 lead-in tip) goes into the Ø3.6 bore of the +X gear-axle
+# boss (open depth 7.8 mm), and the Ø16.4 x 2.0 head sits flush
+# against the axle end face.  Friction fit: 0.05 mm radial clearance.
+# Print orientation: head down on bed, pin pointing up (see manifest layout).
+units("mm")
+part = union([
+  cyl(8.2, 2.0, axis=x, at=(34.5, 0, 0)),    # head x 33.5..35.5, Ø16.4
+  cyl(1.75, 6.2, axis=x, at=(30.5, 0, 0)),    # shaft x 27.4..33.6, Ø3.5
+  cyl(1.4, 1.0, axis=x, at=(26.95, 0, 0)),    # lead-in tip x 26.45..27.45, Ø2.8
+])

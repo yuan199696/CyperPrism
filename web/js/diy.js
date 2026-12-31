@@ -60,6 +60,11 @@ import {
   CONTROLS as AUTUMN_TREE_CONTROLS,
   configValues as autumnTreeConfigValues,
 } from '/apps/elements/effects/autumn-tree.js';
+import {
+  DEFAULTS as KEYBOARD_TYPING_DEFAULTS,
+  CONTROLS as KEYBOARD_TYPING_CONTROLS,
+  configValues as keyboardTypingConfigValues,
+} from '/apps/elements/effects/keyboard-typing.js';
 
 const CUSTOM_PRESET = '@bg,#000000,#000000;0,0,160,160,10,0,1.00,0.00,1,0;1,2,160,160,44,1,1.20,0.00,1,0;4,0,160,160,72,0,0.80,0.00,10,0;3,3,160,160,12,2,1.40,0.00,1,0';
 
@@ -153,6 +158,7 @@ const ELEMENT_ICONS = {
   22: ICON_WRAP('<circle cx="12" cy="12" r="5.2"></circle><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"></path>'),
   23: ICON_WRAP('<circle cx="12" cy="6.3" r="2.7"></circle><path d="M9.4 8.8c-2 1.1-3.3 3.4-3.3 5.4 0 2.7 2.7 4.3 5.9 4.3s5.9-1.6 5.9-4.3c0-2-1.3-4.3-3.3-5.4"></path><path d="M4.2 8.8 7 10.4M19.8 8.8 17 10.4M10.7 5.6h2.6M11 4.1h2"></path><circle cx="11" cy="5.9" r=".45" fill="currentColor" stroke="none"></circle><circle cx="13" cy="5.9" r=".45" fill="currentColor" stroke="none"></circle><path d="M14.7 6.7 15.8 6.5M12 11.3v.02M12 13.8v.02"></path>'),
   24: ICON_WRAP('<path d="M12 21v-7M12 14c-2.4-.2-4.1-1.1-5.3-2.9M12 16c2.3-.1 4.1-.9 5.4-2.4M12 10.5c-2-.6-3.5-2.2-3.8-4.5M12 10.5c2-.6 3.5-2.2 3.8-4.5"></path><path d="M12 4.2c1.9 1.1 3.2 2.8 3.4 5.1-2.1 1.1-4 1.1-6.8 0 .2-2.3 1.5-4 3.4-5.1Z"></path><path d="M8.9 17.8c2.4 1.3 5 1.3 7.5 0"></path>'),
+  25: ICON_WRAP('<rect x="2.5" y="5.5" width="19" height="13" rx="3"></rect><path d="M6.2 9h.1M9.6 9h.1M13 9h.1M16.4 9h.1M6.2 12.3h.1M9.6 12.3h.1M13 12.3h.1M16.4 12.3h.1M8 15.6h8"></path>'),
 };
 
 let ELEMENT_GROUPS = buildPaletteGroups();
@@ -183,6 +189,7 @@ const ELEMENT_INFO = new Map([
   [22, { name: '音频律动频谱环', hint: '64 条放射频谱光条 · 歌词 / 进度 · 模拟音乐' }],
   [23, { name: '雪夜堆雪人', hint: '真实飘雪 · 搞怪雪人 · 6 款帽子/表情 · 按键 / IMU 互动' }],
   [24, { name: '秋日落叶树', hint: '枫树 / 银杏 / 梧桐 / 白桦 · 随机落叶 · 摇一摇 / 倾斜互动' }],
+  [25, { name: '键盘打字', hint: '实时键盘输入 · 字号/配色/粒子消散 · 5 种打字音效' }],
 ]);
 
 const ADD_KINDS = [...ELEMENT_INFO.keys()].map((value) => ({ value, label: ELEMENT_INFO.get(value).name }));
@@ -282,6 +289,8 @@ function defaultElement(kind) {
       return { ...base, x: 160, y: 160, size: 160, motion: 0, speed: 1, ...SNOWFALL_DEFAULTS };
     case 24:
       return { ...base, x: 160, y: 160, size: 160, motion: 0, speed: 1, ...AUTUMN_TREE_DEFAULTS };
+    case 25:
+      return { ...base, x: 160, y: 160, size: 160, motion: 0, speed: 1, ...KEYBOARD_TYPING_DEFAULTS };
     default:
       return base;
   }
@@ -392,12 +401,13 @@ function fieldsFor(el) {
       numField('speed', '游速', 0.2, 3, 0.1),
     ];
   }
-  if (kind >= 20 && kind <= 24) {
+  if (kind >= 20 && kind <= 25) {
     const controls = kind === 20
       ? CLAY_FISH_CONTROLS
       : (kind === 21 ? PARTICLE_CLOCK_CONTROLS
         : (kind === 22 ? MUSIC_RING_CONTROLS
-          : (kind === 23 ? SNOWFALL_CONTROLS : AUTUMN_TREE_CONTROLS)));
+          : (kind === 23 ? SNOWFALL_CONTROLS
+            : (kind === 24 ? AUTUMN_TREE_CONTROLS : KEYBOARD_TYPING_CONTROLS))));
     // 复用共享控件声明（group 头 → DIY 的 section 头，由 elementFieldMarkup 适配）。
     return [
       { type: 'section', label: '位置与大小', width: 'full' },
@@ -1332,6 +1342,13 @@ export function createDiy({ onPush, toast, onFlashScene, onScenePublished, onLib
       const leaves = Math.max(20, Math.min(160, Math.round(Number(el.atLeaves) || 70)));
       return `${species[idx]} · ${leaves} 片落叶`;
     }
+    if (kind === 25) {
+      const fades = ['柔和淡入淡出', '粒子消散', '余烬上浮', '故障溶解'];
+      const sounds = ['静音', '机械键盘', '打字机', '气泡轻敲', '电子按键', '木鱼'];
+      const f = Math.max(0, Math.min(3, Math.round(Number(el.kbFade) || 0)));
+      const s = Math.max(0, Math.min(5, Math.round(Number(el.kbSound) || 0)));
+      return `键盘打字 · ${fades[f]} · ${sounds[s]}`;
+    }
     const color = COLOR_OPTIONS.find((item) => Number(item.value) === Number(el.color))?.label || '主色';
     const count = Number(el.count) > 1 ? ` ×${el.count}` : '';
     return `${color}${count}`;
@@ -1835,6 +1852,12 @@ export function createDiy({ onPush, toast, onFlashScene, onScenePublished, onLib
         out.push(`${pad}// 秋日落叶树配置：树种/树大小/落叶密度/叶大小/落速/风/铺地/亮度/背景/IMU/镜像`);
         out.push(`${pad}const float autumnTreeCfg[${treeCfg.length}] = { ${treeCfgText} };`);
         out.push(`${pad}elAutumnTree(x, y, size, tt, ${speed}f, ${phase}f, autumnTreeCfg);`);
+      } else if (shapeId === 25) {
+        const kbCfg = keyboardTypingConfigValues(el);
+        const kbCfgText = kbCfg.map((value) => `${Number(value).toFixed(3)}f`).join(', ');
+        out.push(`${pad}// 键盘打字配置：字号/文字色RGB/光晕色RGB/淡入淡出/时长/停留/发光/音效/音量/背景/镜像/演示`);
+        out.push(`${pad}const float keyboardTypingCfg[${kbCfg.length}] = { ${kbCfgText} };`);
+        out.push(`${pad}elKeyboardTyping(x, y, size, tt, ${speed}f, ${phase}f, keyboardTypingCfg);`);
       } else {
         out.push(`${pad}// 自定义元素类型 ${shapeId}：当前固件暂无对应绘制实现`);
       }

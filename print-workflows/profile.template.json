@@ -1,0 +1,119 @@
+{
+  "schemaVersion": "1.0",
+  "id": "my-print-project",
+  "name": "My Print Project",
+  "version": "v0.1",
+  "libraryId": "my-print-project",
+  "rootDir": "enclosures/library/my-print-project",
+  "manifest": "manifest.json",
+  "sourceRoot": "cad/my-print-project",
+  "buildDir": "cad/my-print-project/build",
+  "catalog": "enclosures/print-workflows.json",
+  "report": "docs/my-print-workflow-report.md",
+  "reportJson": "docs/my-print-workflow-report.json",
+  "servedReport": "print-workflow.md",
+  "statusFile": "workflow.json",
+  "subtitle": "内置 3D 打印工作流 · 生成标准 → DFM → 最小结构验证 → 实物签核",
+  "build": {
+    "commands": [
+      "scripts/build-my-project.mjs",
+      "scripts/sculta-dfm.mjs"
+    ],
+    "libraryVersion": "1",
+    "prism": 40,
+    "prismOptions": [40],
+    "requiredUniqueColors": 5,
+    "expectedFiles": ["01-part-a.stl", "02-part-b.stl", "My-Project-kit.3mf"],
+    "bundle": {
+      "file": "My-Project-kit.3mf",
+      "objects": 2,
+      "items": 2,
+      "materials": 2,
+      "bed": [256, 256],
+      "layout": { "partA": "01-part-a.stl", "partB": "02-part-b.stl" }
+    },
+    "outputs": [
+      { "file": "01-part-a.stl", "label": "零件 A", "size": [50, 30, 20], "source": "01-part-a.sculta" },
+      { "file": "02-part-b.stl", "label": "零件 B", "size": [20, 20, 10], "source": "02-part-b.sculta" }
+    ],
+    "sourceOfTruth": "cad/my-print-project/*.sculta（唯一真源），禁止手改 STL。",
+    "rules": ["列出本项目的尺寸基线、关键配合、必须保持的特殊约束。"],
+    "stepTitle": "冻结生成标准",
+    "stepSubtitle": "源文件 → STL → 3MF",
+    "stepBody": "一句话说明本项目如何从源重建、文件清单与当前冻结规格。"
+  },
+  "dfm": {
+    "command": "scripts/sculta-dfm.mjs",
+    "tool": "sculta-print 0.4.2（P1S 近似 P3C；PETG；0.4 mm 喷嘴 / 0.2 mm 层高）",
+    "reportDir": "docs/sculta-dfm",
+    "parts": [
+      { "key": "partA", "file": "01-part-a.stl", "json": "dfm-01-part-a.json", "mustPrintable": false },
+      { "key": "partB", "file": "02-part-b.stl", "json": "dfm-02-part-b.json", "mustPrintable": true }
+    ],
+    "rules": {
+      "requiredChecks": ["watertight", "build_volume", "clearance"],
+      "allowedFailChecks": ["bridges", "floating_islands", "overhangs", "bed_adhesion"],
+      "minWallMm": 0.8,
+      "requireFresh": true,
+      "pinMultiplier": {}
+    },
+    "summaryText": "简述本项目的支撑类失败项、薄壁警告与可打印件。",
+    "stepTitle": "DFM 验证",
+    "stepSubtitle": "几何可打印性门禁",
+    "stepBody": "说明本项目 DFM 工具、阈值与允许的支撑类失败。"
+  },
+  "verification": {
+    "stepTitle": "最小结构打印验证",
+    "stepSubtitle": "先打验证件，不先打整套",
+    "stepBody": "至少一组从正式几何裁出的最小验证件；说明先验证什么。",
+    "coupons": [
+      {
+        "id": "interface-pair",
+        "name": "关键接口配对验证",
+        "file": "My-Project-interface-coupon.3mf",
+        "objects": 2,
+        "mass": 1.2,
+        "time": 4.0,
+        "readme": "README.md",
+        "accept": "对齐、能插入、手感符合预期间隙/过盈；5–10 次插拔不松脱不开裂。"
+      }
+    ],
+    "singlePartsText": "列出可单独试打的小件、质量/时间、松紧调整方法。",
+    "iterationRule": "一次只改一个变量；改后重新过生成/DFM 门禁并重打验证件。",
+    "fileEquals": [],
+    "requiredFiles": []
+  },
+  "production": {
+    "stepTitle": "正式打印",
+    "stepSubtitle": "只按当前版本 3MF/STL",
+    "stepBody": "一句话说明材料、工艺、重打清单与关键注意点。",
+    "notes": [
+      "材料/喷嘴/层高/墙数/填充。",
+      "每个零件的支撑/brim 计划与后处理。"
+    ]
+  },
+  "signoff": {
+    "stepTitle": "装配与签核",
+    "stepSubtitle": "实物通过后才标记 release",
+    "stepBody": "一句话说明装配顺序与最终功能检查。",
+    "steps": ["步骤 1 …", "步骤 2 …", "填写签核记录并运行 --require-physical。"]
+  },
+  "physical": {
+    "log": "docs/my-print-validation-log.json",
+    "required": [
+      { "id": "interface-pair", "name": "关键接口配对验证" },
+      { "id": "full-assembly", "name": "整机装配与功能" }
+    ]
+  },
+  "standards": {
+    "sourceOfTruth": "cad/my-print-project/*.sculta",
+    "rules": ["尺寸基线…", "关键配合…", "变更同步：源 → build → 库 → 3MF → README → DFM → 验证件。"],
+    "outputs": ["01-part-a.stl", "02-part-b.stl"]
+  },
+  "commands": [
+    "node scripts/print-workflow.mjs --profile enclosures/library/my-print-project/print-workflow.config.json --build",
+    "node scripts/print-workflow.mjs --all",
+    "node scripts/print-workflow.mjs --require-physical"
+  ],
+  "reports": [{ "label": "工作流报告", "url": "print-workflow.md" }, { "label": "项目 README", "url": "README.md" }]
+}

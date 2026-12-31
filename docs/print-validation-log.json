@@ -1,0 +1,46 @@
+{
+  "workflowVersion": "1.0",
+  "note": "实物试打签核记录。自动 DFM 不能代替此项；未填写的项保持 pending，正式放行前请按 docs/print-workflow-report.md 逐项填写。",
+  "records": [
+    {
+      "id": "cover-joint-v7.4",
+      "name": "底盖插入 + 4 支 Ø2.7 盖板销",
+      "status": "pending",
+      "date": "",
+      "printedBy": "",
+      "notes": ""
+    },
+    {
+      "id": "upper-prism-shell-fit",
+      "name": "设备上半部分外壳 + 四角低定位唇 → 40 mm 棱镜试放（v8.7，顶面降低1.5mm）",
+      "status": "pending",
+      "date": "",
+      "printedBy": "",
+      "notes": ""
+    },
+    {
+      "id": "insertion-coupon",
+      "name": "最小插入验证（耳座 + 四孔盘，后侧 −Y，Ø3.6 孔，v8.7）",
+      "status": "pending",
+      "date": "",
+      "printedBy": "",
+      "notes": ""
+    },
+    {
+      "id": "side-cap-v8.3",
+      "name": "插销式左侧盖（观看左侧）插入左轴孔",
+      "status": "pending",
+      "date": "",
+      "printedBy": "",
+      "notes": ""
+    },
+    {
+      "id": "full-assembly",
+      "name": "整机装配 + C 形卡座强度 + 四档后倾方向 + v9.0 Ø3.4×9.2 支柱 + USB-C 通电",
+      "status": "pending",
+      "date": "",
+      "printedBy": "",
+      "notes": ""
+    }
+  ]
+}

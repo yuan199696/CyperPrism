@@ -1,0 +1,28 @@
+# Waveshare 2.16 Tilt Dock · v7.3 bottom cover (bigger pin holes)
+# Insertion-style cover: the 46.2 mm plug inserts up into the tray's 46.6 mm
+# bottom opening (surrounded by the tray's 4.4 mm-tall collar), the outer plate
+# closes the bottom, then FOUR independently printed cover pins enter from the
+# front/back sides (x = +/-15, z = -14.1) through the tray collar and 3.8 mm
+# into Ø2.8 blind holes in this plug (depth 4.0 mm).  Pin shaft Ø2.5, head Ø7.
+# Plug is 4.4 mm tall (was 3.2) so the Ø2.8 holes keep 0.8 mm walls above/below.
+units("mm")
+
+def groove(i) = box(30, 1.6, 0.9, at=(0, -14 + i * 3.2 + 0.8, 0), z0=-18.3)
+
+_plate = box(51.4, 51.4, 2.0, at=(0, 0, 0), z0=-18.3)
+_plug = box(46.2, 46.2, 4.4, at=(0, 0, 0), z0=-16.3)
+_grooves = union([groove(0), groove(1), groove(2), groove(3), groove(4)])
+_grip_groove = box(16, 1.6, 0.7, at=(0, -10.3, 0), z0=-18.3)
+_finger_tab = box(14, 2.7, 2.0, at=(0, -26.95, 0), z0=-18.3)
+
+# Four blind pin holes in the plug: front-left / front-right / back-left /
+# back-right at x=+/-15, z=-14.1.  Each is Ø2.8 and enters 4.0 mm from the
+# plug's outer edge (y=-23.1 or +23.1): bottom at y=+/-19.1.
+_pin_holes = union([
+  cyl(1.4, 4.4, axis=y, at=(-15, -21.3, -14.1)),
+  cyl(1.4, 4.4, axis=y, at=(-15, 21.3, -14.1)),
+  cyl(1.4, 4.4, axis=y, at=(15, -21.3, -14.1)),
+  cyl(1.4, 4.4, axis=y, at=(15, 21.3, -14.1)),
+])
+
+part = union([_plate, _plug, _finger_tab]) | cut(union([_grooves, _grip_groove, _pin_holes]))

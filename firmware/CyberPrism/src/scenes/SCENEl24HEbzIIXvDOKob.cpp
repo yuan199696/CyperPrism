@@ -15,10 +15,17 @@
  *
  * 渲染策略：整帧重绘。线条场景每帧像素量远小于鱼缸，40MHz SPI 下可以稳定
  * 跑满设置帧率；背景用逐行渐变 + 斜射光柱 + 水面波纹保持深海的层次感。
+ *
+ * 喂食互动：BOOT 短按 / 长按的释放事件（butterfly_live 的通用计数器）分别
+ * 撒一把 7 颗 / 大把 12 颗暖金色鱼食，同时最多 18 颗；大鱼转向追食并有短暂
+ * 冲刺，小鱼群下潜跟食，吃掉时溅起环纹与星光；鱼食 9–11.8s 后消散。进入
+ * 场景时只同步已见计数，不补触发切场景前留下的按键。全部状态为静态数组，
+ * 无堆分配、无逐像素循环，也不新增 AppState / HTTP 字段。
  */
 
 #include "../../scenes.h"
 #include "scene_gfx.h"
+#include "butterfly_live.h"
 #include <math.h>
 
 #define MAX_LFISH     10
@@ -26,17 +33,23 @@
 #define MAX_LBUBBLE   40
 #define MAX_LDUST     32
 #define MAX_LJELLY     8
+#define MAX_LFOOD     18
+#define MAX_LFEEDFX   12
+#define LF_FX_SPLASH   0
+#define LF_FX_EAT      1
 #define TAU_F         6.2831853f
 #define INK_R          1
 #define INK_G          4
 #define INK_B          9
 
 struct LFish {
-  float   x, baseY, y, phase, vx;
+  float   x, baseY, homeY, y, phase, vx;
   float   len;
+  float   boost;     // 吃到鱼食后的短暂冲刺剩余时间（秒）
   uint8_t size;
   int8_t  dir;
   uint8_t ci;
+  int8_t  target;    // 认领的鱼食下标；-1 = 无目标
 };
 
 struct LSchoolFish {
@@ -67,19 +80,38 @@ struct LJelly {
   uint16_t cBottom;  // 伞缘 / 触手颜色（渐变终点）
 };
 
+/* 鱼食：暖金色小颗粒，从水面上方随机位置落下、轻微左右摆动。 */
+struct LFood {
+  float x, y, vy, sway, phase, size, age, life, seed, twinkle;
+};
+
+/* 喂食反馈：水花（顶部环纹）或吃掉时的环纹 + 十字 + 星光。 */
+struct LFeedFx {
+  float   x, y, age, life, seed;
+  uint8_t kind;
+};
+
 static LFish       fishes[MAX_LFISH];
 static LSchoolFish schoolFishes[MAX_LSCHOOL];
 static LBubble     bubbles[MAX_LBUBBLE];
 static LDust       dust[MAX_LDUST];
 static LJelly      jellies[MAX_LJELLY];
+static LFood       foods[MAX_LFOOD];
+static LFeedFx     feedFx[MAX_LFEEDFX];
 
 static uint8_t fishCount, schoolCount, bubbleCount, dustCount, jellyCount;
-static float   schoolX, schoolY, schoolPhase;
+static uint8_t foodCount, feedFxCount;
+static float   schoolX, schoolY, schoolHomeY, schoolPhase;
 static int8_t  schoolDir;
+static int8_t  schoolTarget;
 static LGiant  giant;
+static uint32_t lfSeenShort, lfSeenLong, lfSeenKey3Long;
+static bool     lfJacketsOn = false;   // 一键羽绒服：只影响外观；改参数 / 重进场景时保留
 
 static uint16_t cWater[SCR_H];
 static uint16_t cWhite, cInk, cCyan, cFg, cAccent;
+static uint16_t cFoodGold, cFoodAmber, cFoodCore, cFoodBright;
+static uint16_t cJacketMain[6], cJacketDark[6], cJacketLight[6], cJacketTrim[6];
 static uint16_t cPalette[6];
 static bool     gSceneReady = false;
 
@@ -110,6 +142,33 @@ static void initPalette() {
   cWhite  = sceneRGB(236, 250, 255);
   cInk    = sceneRGB(INK_R, INK_G, INK_B);
   cCyan   = sceneRGB(60, 220, 240);
+  cFoodGold   = sceneRGB(255, 209, 102);
+  cFoodAmber  = sceneRGB(255, 179, 71);
+  cFoodCore   = sceneRGB(255, 233, 168);
+  cFoodBright = sceneRGB(255, 250, 224);
+  // 羽绒服配色：与 apps/linefish 的 JACKET_PALETTES 逐项一致。
+  static const uint8_t jMain[6][3] = {
+    {239, 101, 96}, {248, 191, 72}, {83, 190, 231},
+    {92, 207, 164}, {170, 136, 238}, {240, 136, 180},
+  };
+  static const uint8_t jDark[6][3] = {
+    {114, 40, 55}, {122, 76, 28}, {25, 70, 105},
+    {25, 82, 70}, {64, 42, 104}, {105, 46, 76},
+  };
+  static const uint8_t jLight[6][3] = {
+    {255, 184, 150}, {255, 234, 160}, {182, 238, 255},
+    {191, 250, 224}, {225, 204, 255}, {255, 208, 230},
+  };
+  static const uint8_t jTrim[6][3] = {
+    {255, 236, 220}, {255, 247, 220}, {232, 250, 255},
+    {234, 255, 244}, {244, 237, 255}, {255, 240, 248},
+  };
+  for (int i = 0; i < 6; i++) {
+    cJacketMain[i] = sceneRGB(jMain[i][0], jMain[i][1], jMain[i][2]);
+    cJacketDark[i] = sceneRGB(jDark[i][0], jDark[i][1], jDark[i][2]);
+    cJacketLight[i] = sceneRGB(jLight[i][0], jLight[i][1], jLight[i][2]);
+    cJacketTrim[i] = sceneRGB(jTrim[i][0], jTrim[i][1], jTrim[i][2]);
+  }
   cFg     = app.fg;
   cAccent = app.accent;
   cPalette[0] = cFg;
@@ -439,6 +498,191 @@ static void drawLineFish(float x, float y, float size, float len, int8_t dir, fl
   sceneLine(tx, upY, tx - dir * 5, tbY - spread * 1.1f + wag * 0.8f, streak);
 }
 
+/* 羽绒服的身体中线采样（与 drawLineFish 的摆动公式一致）。 */
+static inline void lfJacketPoint(float x, float y, float len, float size, int d,
+                                 float beat, float u, float &ox, float &oy) {
+  ox = x - (float)d * len * u;
+  oy = y + sinf(beat - u * 2.6f) * (size * 0.42f) * powf(u, 1.35f);
+}
+
+/* 连帽羽绒服：鼓包 + 暗色包边 + 高光 + 下摆束带 + 短袖/罗纹袖口 + 口袋 +
+ * 奶油色毛领 + 围住鱼脸的连帽（奶油色毛边） + 抽绳。
+ * 与 apps/linefish 的 drawJacket 用同一套坐标、配色与层序。 */
+static void drawJacket(float x, float y, float size, float len, int8_t dir,
+                       float phase, uint32_t now, uint8_t pal, bool small) {
+  const float t = now * 0.001f;
+  const int d = dir < 0 ? -1 : 1;
+  pal = (uint8_t)(pal % 6);
+  const float beat = t * (small ? 7.5f : (size > 11.0f ? 2.1f : 5.0f)) + phase;
+  float us[4];
+  int n;
+  if (small) {
+    us[0] = 0.38f; us[1] = 0.56f; us[2] = 0.73f; n = 3;
+  } else {
+    us[0] = 0.34f; us[1] = 0.46f; us[2] = 0.58f; us[3] = 0.70f; n = 4;
+  }
+  const float rx = len * (small ? 0.118f : 0.083f);
+  const float ry = size * (small ? 1.20f : 1.28f);
+  const int pad = size > 11.0f ? 2 : 1;
+  float ptsX[4], ptsY[4];
+  for (int i = 0; i < n; i++) {
+    lfJacketPoint(x, y, len, size, d, beat, us[i], ptsX[i], ptsY[i]);
+  }
+  int irx = (int)(rx + 0.5f);
+  int iry = (int)(ry + 0.5f);
+
+  // 鼓包本体：暗色包边 → 主色填充 → 蓬松高光。
+  for (int i = 0; i < n; i++) {
+    sceneEllipse((int)(ptsX[i] + 0.5f), (int)(ptsY[i] + 0.5f), irx + pad, iry + pad, cJacketDark[pal]);
+  }
+  for (int i = 0; i < n; i++) {
+    float swell = 1.0f + 0.025f * sinf(t * 2.1f + phase + i * 0.62f);
+    sceneEllipse((int)(ptsX[i] + 0.5f), (int)(ptsY[i] + 0.5f), irx,
+                 (int)(ry * swell + 0.5f), cJacketMain[pal]);
+  }
+  for (int i = 0; i < n; i++) {
+    if (small && i != 1) continue;
+    int hrx = (int)(rx * 0.42f + 0.5f);
+    int hry = (int)(ry * 0.15f + 0.5f);
+    if (hrx < 1) hrx = 1;
+    if (hry < 1) hry = 1;
+    sceneEllipse((int)(ptsX[i] - d * rx * 0.18f + 0.5f),
+                 (int)(ptsY[i] - ry * 0.42f + 0.5f), hrx, hry, cJacketLight[pal]);
+  }
+
+  // 下摆的奶油色罗纹束口。
+  {
+    float hx, hy;
+    lfJacketPoint(x, y, len, size, d, beat, small ? 0.80f : 0.78f, hx, hy);
+    int rx1 = (int)(rx * 0.36f + 0.5f), ry1 = (int)(ry * 0.88f + 0.5f);
+    int rx2 = (int)(rx * 0.30f + 0.5f), ry2 = (int)(ry * 0.80f + 0.5f);
+    if (rx1 < 1) rx1 = 1;
+    if (rx2 < 1) rx2 = 1;
+    sceneEllipse((int)(hx + 0.5f), (int)(hy + 0.5f), rx1 + pad, ry1 + pad, cJacketDark[pal]);
+    sceneEllipse((int)(hx + 0.5f), (int)(hy + 0.5f), rx2, ry2, cJacketTrim[pal]);
+  }
+
+  // 绗缝线：每两个鼓包之间收一道弧线。
+  for (int i = 0; i < n - 1; i++) {
+    float cx, cy;
+    lfJacketPoint(x, y, len, size, d, beat, (us[i] + us[i + 1]) * 0.5f, cx, cy);
+    int cxi = (int)(cx + 0.5f);
+    int bow = (int)(rx * 0.32f + 0.5f);
+    if (bow < 1) bow = 1;
+    sceneLine(cxi, (int)(cy - ry * 0.68f + 0.5f), cxi - d * bow, (int)(cy + 0.5f), cJacketDark[pal]);
+    sceneLine(cxi - d * bow, (int)(cy + 0.5f), cxi, (int)(cy + ry * 0.68f + 0.5f), cJacketDark[pal]);
+  }
+
+  if (!small) {
+    // 近侧短袖：鼓包袖筒 + 罗纹袖口 + 探出的鱼鳍。
+    float scx, scy;
+    lfJacketPoint(x, y, len, size, d, beat, 0.40f, scx, scy);
+    const float sx = scx - d * rx * 0.10f;
+    const float sy = scy + ry * 0.62f;
+    const float srx = rx * 0.84f;
+    const float sry = ry * 0.68f;
+    sceneEllipse((int)(sx + 0.5f), (int)(sy + 0.5f), (int)(srx + 0.5f) + pad, (int)(sry + 0.5f) + pad, cJacketDark[pal]);
+    sceneEllipse((int)(sx + 0.5f), (int)(sy + 0.5f), (int)(srx + 0.5f), (int)(sry + 0.5f), cJacketMain[pal]);
+    {
+      int hrx = (int)(srx * 0.42f + 0.5f), hry = (int)(sry * 0.16f + 0.5f);
+      if (hrx < 1) hrx = 1;
+      if (hry < 1) hry = 1;
+      sceneEllipse((int)(sx - d * srx * 0.18f + 0.5f), (int)(sy - sry * 0.35f + 0.5f),
+                   hrx, hry, cJacketLight[pal]);
+    }
+    const float cfx = sx - d * srx * 0.08f;
+    const float cfy = sy + sry * 0.80f;
+    const float crx2 = srx * 0.62f;
+    const float cry2 = sry * 0.26f;
+    sceneEllipse((int)(cfx + 0.5f), (int)(cfy + 0.5f), (int)(crx2 + 0.5f) + pad, (int)(cry2 + 0.5f) + pad, cJacketDark[pal]);
+    sceneEllipse((int)(cfx + 0.5f), (int)(cfy + 0.5f), (int)(crx2 + 0.5f), (int)(cry2 + 0.5f), cJacketTrim[pal]);
+    for (int side = -1; side <= 1; side += 2) {
+      int xx = (int)(cfx + d * crx2 * 0.30f * side + 0.5f);
+      sceneLine(xx, (int)(cfy - cry2 * 0.5f + 0.5f), xx, (int)(cfy + cry2 * 0.5f + 0.5f), cJacketDark[pal]);
+    }
+    const float rootX = cfx - d * size * 0.08f;
+    const float rootY = cfy + cry2 * 0.82f;
+    sceneLine((int)(rootX + 0.5f), (int)(rootY + 0.5f),
+              (int)(rootX - d * size * 0.58f + 0.5f), (int)(rootY + size * 0.55f + 0.5f), cJacketLight[pal]);
+    sceneLine((int)(rootX + 0.5f), (int)(rootY + 0.5f),
+              (int)(rootX - d * size * 0.28f + 0.5f), (int)(rootY + size * 0.68f + 0.5f), cJacketTrim[pal]);
+    sceneLine((int)(rootX + 0.5f), (int)(rootY + 0.5f),
+              (int)(rootX - d * size * 0.02f + 0.5f), (int)(rootY + size * 0.56f + 0.5f), cJacketLight[pal]);
+
+    // 斜插口袋：深色袋口 + 浅色包边。
+    float px, py;
+    lfJacketPoint(x, y, len, size, d, beat, 0.565f, px, py);
+    sceneLine((int)(px - d * rx * 0.44f + 0.5f), (int)(py + ry * 0.24f + 0.5f),
+              (int)(px + d * rx * 0.18f + 0.5f), (int)(py + ry * 0.44f + 0.5f), cJacketDark[pal]);
+    sceneLine((int)(px - d * rx * 0.40f + 0.5f), (int)(py + ry * 0.19f + 0.5f),
+              (int)(px + d * rx * 0.18f + 0.5f), (int)(py + ry * 0.36f + 0.5f), cJacketLight[pal]);
+  }
+
+  // 奶油色毛领 + 白色高光。
+  float colX, colY;
+  lfJacketPoint(x, y, len, size, d, beat, us[0] - (small ? 0.06f : 0.045f), colX, colY);
+  const float crx = rx * (small ? 0.58f : 0.56f);
+  const float cry = ry * 0.98f;
+  sceneEllipse((int)(colX + 0.5f), (int)(colY + 0.5f), (int)(crx + 0.5f) + pad, (int)(cry + 0.5f) + pad, cJacketDark[pal]);
+  sceneEllipse((int)(colX + 0.5f), (int)(colY + 0.5f), (int)(crx + 0.5f), (int)(cry + 0.5f), cJacketTrim[pal]);
+  {
+    int hrx = (int)(crx * 0.42f + 0.5f), hry = (int)(cry * 0.14f + 0.5f);
+    if (hrx < 1) hrx = 1;
+    if (hry < 1) hry = 1;
+    sceneEllipse((int)(colX - d * crx * 0.16f + 0.5f), (int)(colY - cry * 0.34f + 0.5f),
+                 hrx, hry, cWhite);
+  }
+
+  // 戴在脸上的连帽：一圈蓬松鼓包 + 奶油色毛边围住鱼脸，前方留出脸孔。
+  {
+    float hhx, hhy;
+    lfJacketPoint(x, y, len, size, d, beat, small ? 0.16f : 0.18f, hhx, hhy);
+    const float hrx = len * (small ? 0.095f : 0.10f);
+    const float hry = ry * (small ? 1.08f : 1.06f);
+    const float hprx = rx * (small ? 0.86f : 0.70f);
+    const float hpry = ry * (small ? 0.40f : 0.36f);
+    const int hoodN = small ? 5 : 7;
+    float hxs[7], hys[7];
+    for (int i = 0; i < hoodN; i++) {
+      float a = (float)(small ? 70 + i * 55 : 60 + i * 40) * 3.14159265f / 180.0f;
+      hxs[i] = hhx + d * cosf(a) * hrx;
+      hys[i] = hhy + sinf(a) * hry;
+    }
+    for (int i = 0; i < hoodN; i++) {
+      sceneEllipse((int)(hxs[i] + 0.5f), (int)(hys[i] + 0.5f),
+                   (int)(hprx + 0.5f) + pad, (int)(hpry + 0.5f) + pad, cJacketDark[pal]);
+    }
+    for (int i = 0; i < hoodN; i++) {
+      sceneEllipse((int)(hxs[i] + 0.5f), (int)(hys[i] + 0.5f),
+                   (int)(hprx + 0.5f), (int)(hpry + 0.5f), cJacketTrim[pal]);
+    }
+    for (int i = 0; i < hoodN; i++) {
+      int ix = (int)(hhx + (hxs[i] - hhx) * 0.64f + 0.5f);
+      int iy = (int)(hhy + (hys[i] - hhy) * 0.64f + 0.5f);
+      int prx = (int)(hprx * 0.48f + 0.5f), pry = (int)(hpry * 0.46f + 0.5f);
+      if (prx < 1) prx = 1;
+      if (pry < 1) pry = 1;
+      sceneEllipse(ix, iy, prx, pry, cJacketMain[pal]);
+    }
+  }
+
+  if (small) return;
+
+  // 两根小抽绳和绒球。
+  int s1x = (int)(colX - d * rx * 0.15f + 0.5f);
+  int s1y = (int)(colY + cry * 0.54f + 0.5f);
+  int e1x = s1x - d * (int)(rx * 0.10f + 0.5f);
+  int e1y = s1y + (int)(size * 0.55f + 0.5f);
+  sceneLine(s1x, s1y, e1x, e1y, cJacketTrim[pal]);
+  sceneCircle(e1x, e1y, 1, cJacketTrim[pal]);
+  int s2x = (int)(colX + d * rx * 0.46f + 0.5f);
+  int s2y = (int)(colY - cry * 0.05f + 0.5f);
+  int e2x = s2x - d * (int)(rx * 0.10f + 0.5f);
+  int e2y = s2y + (int)(size * 0.48f + 0.5f);
+  sceneLine(s2x, s2y, e2x, e2y, cJacketTrim[pal]);
+  sceneCircle(e2x, e2y, 1, cJacketTrim[pal]);
+}
+
 /* ---------------------------- 远景巨鱼 ---------------------------- */
 
 static void drawGiant(uint32_t now, float k) {
@@ -467,6 +711,7 @@ static void drawGiant(uint32_t now, float k) {
   uint16_t cA = sceneMix(sceneMix(sceneRGB(140, 235, 250), waterAt(y), 0.5f), cInk, 0.15f);
   uint16_t cB = sceneMix(sceneMix(sceneRGB(255, 130, 190), waterAt(y), 0.55f), cInk, 0.15f);
   drawLineFish(giant.x, y, giant.size, giant.len, (int8_t)giant.dir, giant.phase, cA, cB, now, false);
+  if (lfJacketsOn) drawJacket(giant.x, y, giant.size, giant.len, (int8_t)giant.dir, giant.phase, now, 0, false);
 }
 
 /* ---------------------------- 气泡 / 微粒 ---------------------------- */
@@ -499,9 +744,413 @@ static void drawDust(uint32_t now, float k) {
   }
 }
 
+/* ------------------------------- 喂食 ------------------------------- */
+
+static inline float lfFoodX(const LFood &f, float t) {
+  return f.x + sinf(t * 1.35f + f.phase) * f.sway;
+}
+
+static void lfRemoveFood(int i) {
+  int last = (int)foodCount - 1;
+  if (i < 0 || i > last) return;
+  if (i != last) foods[i] = foods[last];
+  foodCount = (uint8_t)last;
+  // 维持认领下标：被移除的目标失效，末位换到 i 的目标随食物一起改到 i。
+  for (int k = 0; k < fishCount; k++) {
+    int8_t &t = fishes[k].target;
+    if (t == i) t = -1;
+    else if (t == last) t = (int8_t)i;
+  }
+  if (schoolTarget == i) schoolTarget = -1;
+  else if (schoolTarget == last) schoolTarget = (int8_t)i;
+}
+
+/* 水花 / 吃掉反馈共用 12 条环形缓冲；满了丢最旧的一条，和网页预览一致。 */
+static void lfAddBurst(uint8_t kind, float x, float y, float life, float seed) {
+  if (feedFxCount >= MAX_LFEEDFX) {
+    for (int i = 1; i < MAX_LFEEDFX; i++) feedFx[i - 1] = feedFx[i];
+    feedFxCount = MAX_LFEEDFX - 1;
+  }
+  LFeedFx &b = feedFx[feedFxCount++];
+  b.x = x;
+  b.y = y;
+  b.age = 0.0f;
+  b.life = life;
+  b.seed = seed;
+  b.kind = kind;
+}
+
+/* 撒一把鱼食：x 在整幅水面分层随机分布；每颗配一圈顶部水花。 */
+static void lfFeedNow(int count) {
+  int room = MAX_LFOOD - (int)foodCount;
+  if (room <= 0 || count <= 0) return;
+  int add = count < room ? count : room;
+  float span = (float)(SCR_W - 48);
+  float offset = frnd(0.0f, span);
+  for (int i = 0; i < add; i++) {
+    float x = 24.0f + fmodf(offset + ((i + 0.5f) * span) / (float)add + frnd(-5.0f, 5.0f), span);
+    if (x < 24.0f) x = 24.0f;
+    else if (x > SCR_W - 24.0f) x = SCR_W - 24.0f;
+    LFood &f = foods[foodCount++];
+    f.x = x;
+    f.y = frnd(4.0f, 12.0f);
+    f.vy = frnd(14.0f, 26.0f);
+    f.sway = frnd(2.0f, 4.5f);
+    f.phase = frnd(0.0f, TAU_F);
+    f.size = frnd(2.0f, 2.7f);
+    f.age = 0.0f;
+    f.life = frnd(9.0f, 11.8f);
+    f.seed = frnd(0.0f, TAU_F);
+    f.twinkle = frnd(3.5f, 6.2f);
+    lfAddBurst(LF_FX_SPLASH, x, frnd(5.0f, 8.0f), frnd(0.45f, 0.68f), frnd(0.0f, TAU_F));
+  }
+}
+
+static int lfNearestFood(float x, float y, float t, uint32_t claimed) {
+  int best = -1;
+  float bestD = 0.0f;
+  for (int i = 0; i < foodCount; i++) {
+    if (claimed & (1u << i)) continue;
+    float dx = lfFoodX(foods[i], t) - x;
+    float dy = foods[i].y - y;
+    float d = dx * dx + dy * dy;
+    if (best < 0 || d < bestD) {
+      best = i;
+      bestD = d;
+    }
+  }
+  return best;
+}
+
+static void lfCruiseBigFish(LFish &f, float k, float spd) {
+  f.x += f.dir * f.vx * spd * k;
+  if (f.dir > 0 && f.x > SCR_W + 46) f.x = -46;
+  else if (f.dir < 0 && f.x < -46) f.x = SCR_W + 46;
+  // 吃完后平滑回到自己的巡游水深；未喂食时 homeY == baseY，轨迹保持不变。
+  float depth = f.homeY - f.baseY;
+  if (depth != 0.0f) f.baseY += depth * 1.25f * spd * k;
+}
+
+static void lfCruiseSchool(float t, float k, float spd) {
+  schoolX += schoolDir * 22.0f * spd * k;
+  if (schoolX > SCR_W + 70) {
+    schoolX = -70;
+    schoolY = frnd(90, SCR_H - 90);
+    schoolHomeY = schoolY;
+  } else if (schoolX < -70) {
+    schoolX = SCR_W + 70;
+    schoolY = frnd(90, SCR_H - 90);
+    schoolHomeY = schoolY;
+  }
+  // 被鱼食带到水面附近后，整群缓慢回到原来的巡游水层。
+  float depth = schoolHomeY - schoolY;
+  if (depth > 4.0f || depth < -4.0f) schoolY += depth * 1.2f * spd * k;
+  schoolY += sinf(t * 0.9f + schoolPhase) * 0.06f;
+}
+
+/* 大鱼追食：朝食物转向、嘴部对准颗粒平滑靠近；吃到后给 0.45s 冲刺。 */
+static void lfChaseBigFish(LFish &f, int target, float t, float k, float spd) {
+  if (spd < 0.0f) spd = 0.0f;
+  LFood &food = foods[target];
+  float fx = lfFoodX(food, t);
+  if (fx < f.x - 1.5f) f.dir = -1;
+  else if (fx > f.x + 1.5f) f.dir = 1;
+
+  // 停在「嘴恰好压在颗粒上」的位置，避免在目标附近来回甩头。
+  float wantX = fx - f.dir * f.len * 0.30f;
+  float rush = f.boost > 0.0f ? 1.35f : 1.0f;
+  float maxDx = f.vx * 1.55f * rush * spd * k;
+  float mdx = wantX - f.x;
+  if (mdx > maxDx) mdx = maxDx;
+  else if (mdx < -maxDx) mdx = -maxDx;
+  f.x += mdx;
+
+  float bob = f.y - f.baseY;
+  float ey = food.y - f.y;
+  float maxDy = 32.0f * spd * k;
+  float mdy = ey * 3.4f * spd;
+  if (mdy > maxDy) mdy = maxDy;
+  else if (mdy < -maxDy) mdy = -maxDy;
+  f.baseY += mdy;
+  if (f.baseY < 5.0f) f.baseY = 5.0f;
+  else if (f.baseY > SCR_H - 5.0f) f.baseY = SCR_H - 5.0f;
+  f.y = f.baseY + bob;
+
+  float hx = f.x + f.dir * f.len * 0.30f;
+  if (fabsf(fx - hx) < 10.0f + f.size * 0.35f &&
+      fabsf(food.y - f.y) < (float)f.size + 6.0f) {
+    float eatenY = food.y;
+    lfRemoveFood(target);
+    lfAddBurst(LF_FX_EAT, fx, eatenY, frnd(0.55f, 0.72f), frnd(0.0f, TAU_F));
+    f.boost = 0.45f;
+  }
+}
+
+/* 小鱼群：整群追认领的颗粒下潜 / 转向；只有游到嘴边的成员能吃到。 */
+static void lfFeedSchool(float t, float k, float spd, int target) {
+  if (target < 0 || target >= (int)foodCount) return;
+  if (spd < 0.0f) spd = 0.0f;
+  float fx = lfFoodX(foods[target], t);
+  if (fx < schoolX - 2.0f) schoolDir = -1;
+  else if (fx > schoolX + 2.0f) schoolDir = 1;
+
+  float maxSx = 30.0f * spd * k;
+  float sx = fx - schoolX;
+  if (sx > maxSx) sx = maxSx;
+  else if (sx < -maxSx) sx = -maxSx;
+  schoolX += sx;
+
+  float dy = foods[target].y - schoolY;
+  float maxSy = 25.0f * spd * k;
+  float sy = dy * 3.6f * spd;
+  if (sy > maxSy) sy = maxSy;
+  else if (sy < -maxSy) sy = -maxSy;
+  schoolY += sy;
+  if (schoolY < 20.0f) schoolY = 20.0f;
+  else if (schoolY > SCR_H - 20.0f) schoolY = SCR_H - 20.0f;
+
+  for (int mi = 0; mi < schoolCount; mi++) {
+    LSchoolFish &m = schoolFishes[mi];
+    float mouthX = schoolX + m.dx + schoolDir * (float)m.size * 3.3f * 0.30f;
+    float mouthY = schoolY + m.dy;
+    if (fabsf(fx - mouthX) < 8.0f && fabsf(foods[target].y - mouthY) < (float)m.size + 5.5f) {
+      float eatenY = foods[target].y;
+      lfRemoveFood(target);
+      lfAddBurst(LF_FX_EAT, fx, eatenY, frnd(0.55f, 0.72f), frnd(0.0f, TAU_F));
+      return;
+    }
+  }
+}
+
+static void lfAgeFoods(float k, float spd) {
+  for (int i = (int)foodCount - 1; i >= 0; i--) {
+    LFood &f = foods[i];
+    f.age += k;
+    f.y += f.vy * spd * k;
+    if (f.age >= f.life || f.y > SCR_H + 4.0f) lfRemoveFood(i);
+  }
+}
+
+static void lfAgeBursts(float k) {
+  for (int i = (int)feedFxCount - 1; i >= 0; i--) {
+    LFeedFx &b = feedFx[i];
+    b.age += k;
+    if (b.age >= b.life) {
+      feedFxCount--;
+      if (i != (int)feedFxCount) feedFx[i] = feedFx[feedFxCount];
+    }
+  }
+}
+
+/* 每帧消费 BOOT 短按 / 长按计数器。计数可能跳变多次：一把最少 7 颗、上限
+   18 颗，短按最多 3 把 / 长按最多 2 把就能装满；余下的计数直接视为已消费，
+   不排队到食物清空后再补发。 */
+static void lfPollFeeding() {
+  uint32_t curShort = bflyLiveShortPressCount() + bflyLiveKey3ShortPressCount();
+  uint32_t curLong = bflyLiveLongPressCount();              // BOOT 长按 = 大把鱼食
+  uint32_t curKey3Long = bflyLiveKey3LongPressCount();      // IO18 长按 = 穿/脱羽绒服
+  uint32_t ds = curShort - lfSeenShort;
+  uint32_t dl = curLong - lfSeenLong;
+  uint32_t dj = curKey3Long - lfSeenKey3Long;
+  lfSeenShort = curShort;
+  lfSeenLong = curLong;
+  lfSeenKey3Long = curKey3Long;
+  if (ds == 0 && dl == 0 && dj == 0) return;
+
+  if (dj > 0) lfJacketsOn = !lfJacketsOn;
+  if (ds == 0 && dl == 0) return;
+
+  if (ds > 3) ds = 3;
+  if (dl > 2) dl = 2;
+  while (ds > 0 || dl > 0) {
+    if (ds > 0) { lfFeedNow(7); ds--; }
+    if (dl > 0) { lfFeedNow(12); dl--; }
+  }
+}
+
+/* 大鱼 / 小鱼群认领鱼食并移动。每条鱼保留已有目标，没目标的按距离由近到远
+   各认领一颗空闲鱼食；食物不够时其余鱼继续巡游，避免整群叠在最后一颗上。
+   这和网页版是同一套规则。 */
+static void lfUpdateFish(float t, float k, float spd) {
+  uint32_t claimed = 0;
+  for (int i = 0; i < fishCount; i++) {
+    LFish &f = fishes[i];
+    f.y = f.baseY + sinf(t * 1.1f + f.phase) * 5.0f + sinf(t * 0.43f + f.phase * 1.6f) * 2.5f;
+    int tgt = f.target;
+    if (tgt >= 0 && tgt < (int)foodCount && !(claimed & (1u << tgt))) claimed |= 1u << tgt;
+    else f.target = -1;
+  }
+  if (schoolCount > 0 && schoolTarget >= 0 && schoolTarget < (int)foodCount &&
+      !(claimed & (1u << schoolTarget))) {
+    claimed |= 1u << schoolTarget;
+  } else {
+    schoolTarget = -1;
+  }
+
+  int order[MAX_LFISH];
+  float best[MAX_LFISH];
+  int wn = 0;
+  for (int i = 0; i < fishCount; i++) {
+    LFish &f = fishes[i];
+    if (f.target >= 0) continue;
+    float mx = f.x + f.dir * f.len * 0.30f;
+    int near = lfNearestFood(mx, f.y, t, claimed);
+    if (near < 0) continue;
+    float dx = lfFoodX(foods[near], t) - mx;
+    float dy = foods[near].y - f.y;
+    float d = dx * dx + dy * dy;
+    int p = wn;
+    while (p > 0 && best[p - 1] > d) {
+      order[p] = order[p - 1];
+      best[p] = best[p - 1];
+      p--;
+    }
+    order[p] = i;
+    best[p] = d;
+    wn++;
+  }
+  for (int j = 0; j < wn; j++) {
+    LFish &f = fishes[order[j]];
+    int near = lfNearestFood(f.x + f.dir * f.len * 0.30f, f.y, t, claimed);
+    if (near >= 0) {
+      f.target = (int8_t)near;
+      claimed |= 1u << near;
+    }
+  }
+  if (schoolCount > 0 && schoolTarget < 0) {
+    int near = lfNearestFood(schoolX, schoolY, t, claimed);
+    if (near >= 0) {
+      schoolTarget = (int8_t)near;
+      claimed |= 1u << near;
+    }
+  }
+
+  if (schoolCount > 0) {
+    if (schoolTarget >= 0) lfFeedSchool(t, k, spd, schoolTarget);
+    else lfCruiseSchool(t, k, spd);
+  }
+  for (int i = 0; i < fishCount; i++) {
+    LFish &f = fishes[i];
+    if (f.boost > 0.0f) {
+      f.boost -= k;
+      if (f.boost < 0.0f) f.boost = 0.0f;
+    }
+    if (f.target >= 0) lfChaseBigFish(f, f.target, t, k, spd);
+    else lfCruiseBigFish(f, k, spd);
+  }
+}
+
+static void lfDrawFoods(float t) {
+  for (int i = 0; i < foodCount; i++) {
+    const LFood &f = foods[i];
+    float fade = 0.45f + f.age / 0.12f;
+    if (fade > 1.0f) fade = 1.0f;
+    float tail = (f.life - f.age) / 1.25f;
+    if (tail < fade) fade = tail;
+    if (fade <= 0.0f) continue;
+
+    float x = lfFoodX(f, t);
+    float y = f.y;
+    uint16_t water = waterAt(y);
+    float tw = 0.5f + 0.5f * sinf(t * f.twinkle + f.seed);
+    float r = f.size * (0.82f + tw * 0.18f) * (0.75f + fade * 0.25f);
+    int cx = (int)x;
+    int cy = (int)y;
+
+    int ro = (int)(r * 3.3f + 0.5f);
+    int rm = (int)(r * 1.85f + 0.5f);
+    int rc = (int)(r + 0.5f);
+    if (ro > 0) sceneCircle(cx, cy, ro, sceneMix(water, cFoodAmber, 0.16f * fade));
+    if (rm > 0) sceneCircle(cx, cy, rm, sceneMix(water, cFoodGold, 0.45f * fade));
+    if (rc > 0) sceneCircle(cx, cy, rc, sceneMix(water, cFoodCore, 0.95f * fade));
+
+    if (tw > 0.35f) {
+      float a = t * 1.7f + f.seed;
+      scenePixel((int)(x + cosf(a) * r * 2.2f), (int)(y + sinf(a) * r * 1.6f),
+                 sceneMix(water, cFoodBright, 0.9f * fade));
+      scenePixel((int)(x - cosf(a) * r * 1.8f), (int)(y - sinf(a) * r * 1.3f),
+                 sceneMix(water, cFoodCore, 0.8f * fade));
+    }
+  }
+}
+
+/* scene_gfx 没有描边椭圆：用「外椭圆 + 内椭圆」近似扁水纹。 */
+static void lfOvalRing(int cx, int cy, float rx, float ry, uint16_t ringCol, uint16_t innerCol) {
+  int orx = (int)(rx + 0.5f);
+  int ory = (int)(ry + 0.5f);
+  if (orx < 1) orx = 1;
+  if (ory < 1) ory = 1;
+  sceneEllipse(cx, cy, orx, ory, ringCol);
+  if (orx > 1 && ory > 1) sceneEllipse(cx, cy, orx - 1, ory - 1, innerCol);
+}
+
+static void lfDrawBursts() {
+  for (int i = 0; i < feedFxCount; i++) {
+    const LFeedFx &b = feedFx[i];
+    float p = b.age / b.life;
+    if (p < 0.0f) p = 0.0f;
+    else if (p > 1.0f) p = 1.0f;
+    float fade = 1.0f - p;
+    uint16_t water = waterAt(b.y);
+
+    if (b.kind == LF_FX_SPLASH) {
+      lfOvalRing((int)b.x, (int)b.y, 2.0f + p * 9.0f, 0.6f + p * 2.4f,
+                 sceneMix(water, cFoodAmber, 0.8f * fade), water);
+      if (p > 0.18f) {
+        float p2 = (p - 0.18f) / 0.82f;
+        lfOvalRing((int)b.x, (int)b.y + 1, 1.0f + p2 * 5.5f, 0.35f + p2 * 1.5f,
+                   sceneMix(waterAt(b.y + 1.0f), cFoodCore, 0.65f * (1.0f - p2)),
+                   waterAt(b.y + 1.0f));
+      }
+      float drop = sinf((p * 2.2f < 1.0f ? p * 2.2f : 1.0f) * 3.14159265f * 0.5f) * 4.0f;
+      scenePixel((int)(b.x - 3.0f - p * 3.0f), (int)(b.y - 2.0f - drop),
+                 sceneMix(water, cFoodCore, 0.9f * fade));
+      scenePixel((int)(b.x + 2.0f + p * 3.0f), (int)(b.y - 1.0f - drop * 0.7f),
+                 sceneMix(water, cFoodGold, 0.9f * fade));
+      continue;
+    }
+
+    // 吃掉反馈：两圈环纹 + 十字星芒 + 六颗亮点。
+    sceneRing((int)b.x, (int)b.y, (int)(2.5f + p * 10.0f + 0.5f),
+              sceneMix(water, cFoodCore, 0.9f * fade));
+    if (p > 0.12f) {
+      float p2 = (p - 0.12f) / 0.88f;
+      sceneRing((int)b.x, (int)b.y, (int)(1.0f + p2 * 7.0f + 0.5f),
+                sceneMix(water, cFoodGold, 0.75f * (1.0f - p2)));
+    }
+    if (p < 0.45f) {
+      float arm = 3.0f + p * 9.0f;
+      sceneLine((int)(b.x - arm), (int)b.y, (int)(b.x + arm), (int)b.y,
+                sceneMix(water, cFoodCore, 0.85f * fade));
+      sceneLine((int)b.x, (int)(b.y - arm), (int)b.x, (int)(b.y + arm),
+                sceneMix(water, cFoodCore, 0.8f * fade));
+    }
+    for (int s = 0; s < 6; s++) {
+      float a = b.seed + (s * TAU_F) / 6.0f + p * 0.5f;
+      float dist = 4.0f + (1.0f - (1.0f - p) * (1.0f - p)) * (15.0f + (s % 3) * 4.0f);
+      float sx = b.x + cosf(a) * dist;
+      float sy = b.y + sinf(a) * dist * 0.72f + p * p * 4.0f;
+      int sr = (int)(2.2f * fade + 0.5f);
+      if (sr < 1) sr = 1;
+      uint16_t sc = (s & 1) ? sceneMix(waterAt(sy), cFoodCore, 0.95f * fade)
+                            : sceneMix(waterAt(sy), cWhite, 0.72f * fade);
+      sceneCircle((int)sx, (int)sy, sr, sc);
+    }
+  }
+}
+
 /* ------------------------------- 入口 ------------------------------- */
 
 void enterLineFish() {
+  // 按键计数是单调递增的全局值：进入 / 重进 / 改参数时同步当前值，切场景前或
+  // 调参数前的按键不补触发；同时清空鱼食与水花。
+  lfSeenShort = bflyLiveShortPressCount() + bflyLiveKey3ShortPressCount();
+  lfSeenLong = bflyLiveLongPressCount();
+  lfSeenKey3Long = bflyLiveKey3LongPressCount();
+  foodCount = 0;
+  feedFxCount = 0;
+  schoolTarget = -1;
+
   if (!gSceneReady) {
     cWhite = sceneRGB(236, 250, 255);
     cInk = sceneRGB(INK_R, INK_G, INK_B);
@@ -530,15 +1179,19 @@ void enterLineFish() {
     f.len = f.size * frnd(3.8f, 4.4f);
     f.x = frnd(-30, SCR_W + 10);
     f.baseY = frnd(50, SCR_H - 56);
+    f.homeY = f.baseY;
     f.y = f.baseY;
     f.phase = frnd(0, TAU_F);
     f.dir = (sceneRnd32() & 1) ? 1 : -1;
     f.vx = (10.5f + (15 - f.size) * 1.35f) * ((sceneRnd32() & 1) ? 1.0f : 0.9f);
+    f.boost = 0.0f;
     f.ci = (uint8_t)(i % 6);
+    f.target = -1;
   }
 
   schoolX = -40;
   schoolY = frnd(90, SCR_H - 90);
+  schoolHomeY = schoolY;
   schoolDir = 1;
   schoolPhase = frnd(0, TAU_F);
   for (int i = 0; i < schoolCount; i++) {
@@ -587,6 +1240,8 @@ void renderLineFish(uint32_t now, uint32_t dt) {
   float t = now * 0.001f;
   float spd = app.speed;
 
+  lfPollFeeding();
+
   drawBackground(now);
   drawGiant(now, k);
 
@@ -601,37 +1256,37 @@ void renderLineFish(uint32_t now, uint32_t dt) {
     drawJelly(j, t);
   }
 
-  for (int i = 0; i < fishCount; i++) {
-    LFish &f = fishes[i];
-    f.x += f.dir * f.vx * spd * k;
-    if (f.dir > 0 && f.x > SCR_W + 46) f.x = -46;
-    else if (f.dir < 0 && f.x < -46) f.x = SCR_W + 46;
-  }
+  // 喂食：先推进鱼食与水花，再认领目标、让小鱼群与大鱼追食（都在绘制鱼之前完成）。
+  lfAgeFoods(k, spd);
+  lfAgeBursts(k);
+  lfUpdateFish(t, k, spd);
 
-  // 小鱼群
+  // 小鱼群（位置已在上面的喂食更新里推进）
   if (schoolCount > 0) {
-    schoolX += schoolDir * 22.0f * spd * k;
-    if (schoolX > SCR_W + 70) {
-      schoolX = -70;
-      schoolY = frnd(90, SCR_H - 90);
-    }
-    schoolY += sinf(t * 0.9f + schoolPhase) * 0.06f;
     for (int i = 0; i < schoolCount; i++) {
       LSchoolFish &m = schoolFishes[i];
       const uint8_t ci = m.ci % 6;
       drawLineFish(schoolX + m.dx, schoolY + m.dy, m.size, m.size * 3.3f,
                    schoolDir, m.phase, cPalette[ci], cPalette[(ci + 1) % 6], now, true);
+      if (lfJacketsOn) {
+        drawJacket(schoolX + m.dx, schoolY + m.dy, m.size, m.size * 3.3f,
+                   schoolDir, m.phase, now, (uint8_t)((ci + 3) % 6), true);
+      }
     }
   }
 
   drawBubbles(now, k);
   drawDust(now, k);
+  lfDrawFoods(t);
+  lfDrawBursts();
 
   for (int i = 0; i < fishCount; i++) {
     LFish &f = fishes[i];
-    f.y = f.baseY + sinf(t * 1.1f + f.phase) * 5.0f + sinf(t * 0.43f + f.phase * 1.6f) * 2.5f;
     const uint8_t ci = f.ci % 6;
     drawLineFish(f.x, f.y, f.size, f.len, f.dir, f.phase,
                  cPalette[ci], cPalette[(ci + 1) % 6], now, false);
+    if (lfJacketsOn) {
+      drawJacket(f.x, f.y, f.size, f.len, f.dir, f.phase, now, ci, false);
+    }
   }
 }

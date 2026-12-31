@@ -1166,6 +1166,42 @@ function renderComposer() {
     const row = document.createElement('div');
     row.className = 'control';
     const target = (control.group && groupBodies.get(control.group)) || list;
+    if (control.type === 'action') {
+      // 一次性互动动作（例如线条鱼「喂食」）：不进 draft / payload，只触发当前场景。
+      row.className = 'control control--action';
+      const head = document.createElement('div');
+      head.className = 'control-head';
+      const lab = document.createElement('label');
+      lab.textContent = control.label || '互动';
+      head.appendChild(lab);
+      if (control.hint) {
+        const hint = document.createElement('span');
+        hint.className = 'value';
+        hint.textContent = control.hint;
+        head.appendChild(hint);
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-secondary btn-sm';
+      btn.style.width = '100%';
+      btn.textContent = control.buttonLabel || control.label || '执行';
+      btn.dataset.action = control.action || control.key || '';
+      btn.addEventListener('click', () => {
+        const ok = simulator.action(control.action || control.key, { big: false });
+        if (!ok) return;
+        const original = btn.textContent;
+        btn.textContent = control.doneLabel || '已撒食';
+        btn.disabled = true;
+        window.setTimeout(() => {
+          if (!btn.isConnected) return;
+          btn.textContent = original;
+          btn.disabled = false;
+        }, 650);
+      });
+      row.append(head, btn);
+      target.appendChild(row);
+      return;
+    }
     if (control.type === 'butterfly-palette') {
       row.className = 'control control--bfly-palette';
       const wrap = document.createElement('div');
@@ -1936,6 +1972,30 @@ function initShortcuts() {
       event.preventDefault();
       pushApp(selectedApp());
     }
+  });
+  // 一次性场景动作热键（例如线条鱼：F 喂食 / Shift+F 大把）。输入框内不触发；
+  // 滑杆/颜色/复选框聚焦时仍可用，避免拖完参数后按 F 没反应。
+  document.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+    const t = event.target;
+    if (t && t.isContentEditable) return;
+    const tag = t && t.tagName;
+    if (tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (tag === 'INPUT') {
+      const type = String(t.type || '').toLowerCase();
+      if (!['range', 'color', 'checkbox', 'radio', 'button', 'submit'].includes(type)) return;
+    }
+    const app = selectedApp();
+    const acts = controlsFor(app).filter((c) => c.type === 'action' && c.hotkey);
+    if (!acts.length) return;
+    const key = String(event.key || '').toLowerCase();
+    const code = String(event.code || '').toLowerCase();
+    const hit = acts.find((c) => {
+      const hk = String(c.hotkey || '').toLowerCase();
+      return hk && (hk === key || `key${hk}` === code);
+    });
+    if (!hit) return;
+    if (simulator.action(hit.action || hit.key, { big: !!event.shiftKey })) event.preventDefault();
   });
 }
 

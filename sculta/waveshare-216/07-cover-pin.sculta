@@ -1,0 +1,16 @@
+# Waveshare 2.16 Tilt Dock · v7.4 snug cover pin (print FOUR identical copies)
+# Print orientation: head flat on bed (z0=0), shaft pointing up.
+# Head dia 7.0 x 2.0 mm; shaft dia 2.7 x 6.4 mm (total height 8.4 mm).
+# Assembly: inserted horizontally from the FRONT or BACK side through the tray
+# bottom collar (2.4 mm) and a 0.2 mm gap, then 3.8 mm into a Ø2.8 blind hole
+# in the cover plug (hole depth 4.0 mm, tip clearance 0.2 mm).  Two pins enter
+# from the front (x=-15, +15) and two from the back (x=-15, +15), at z=-14.1
+# in the tray local frame.  Ø2.7 shaft in Ø2.8 hole = 0.05 mm radial clearance
+# (was Ø2.5 / 0.15 mm in v7.3 — user reported the v7.3 pin was slightly loose).
+# Holes are unchanged (Ø2.8); only reprint the 4 pins.  If still loose, one
+# turn of tape; if tight, lightly sand the Ø2.7 shaft.
+units("mm")
+part = union([
+  cyl(3.5, 2.0, z0=0),
+  cyl(1.35, 6.4, z0=2.0),
+])

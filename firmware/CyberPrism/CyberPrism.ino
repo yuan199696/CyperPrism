@@ -49,6 +49,7 @@
 #include "src/display_mode.h"
 #include "src/scenes/butterfly_live.h"
 #include "src/scenes/element_scene_cfg.h"
+#include "src/scenes/typing_live.h"
 #include "src/scenes/music_audio.h"
 #include "src/scenes/pwr_key.h"
 
@@ -147,6 +148,28 @@ static String jsonStr(const String &s, const char *key, const char *def) {
       char e = s[i++];
       if (e == 'n') out += ' ';
       else if (e == 't') out += ' ';
+      else out += e;
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+/* 与 jsonStr 相同，但保留 \n / \t（实时打字的换行与缩进需要真实控制字符）。 */
+static String jsonStrExact(const String &s, const char *key, const char *def) {
+  int i = valueStart(s, key);
+  if (i < 0 || i >= (int)s.length() || s[i] != '"') return String(def);
+  i++;
+  String out;
+  while (i < (int)s.length()) {
+    char ch = s[i++];
+    if (ch == '"') break;
+    if (ch == '\\' && i < (int)s.length()) {
+      char e = s[i++];
+      if (e == 'n') out += '\n';
+      else if (e == 't') out += '\t';
+      else if (e == 'r') out += '\r';
       else out += e;
     } else {
       out += ch;
@@ -358,9 +381,9 @@ static bool applyAppJson(const String &body, bool persist,
   if (bf.length() > 0 && app.bflySize > 0) bflyLiveSetSizeOverride((int)app.bflySize);
   else bflyLiveSetSizeOverride(0);
 
-  // 首页「单元素场景」参数（橡皮泥鱼群 / 粒子时钟 / 音乐频谱环 / 雪夜堆雪人 / 秋日落叶树）：元素函数通过
+  // 首页「单元素场景」参数（橡皮泥鱼群 / 粒子时钟 / 音乐频谱环 / 雪夜堆雪人 / 秋日落叶树 / 键盘打字）：元素函数通过
   // element_scene_cfg.h 的覆盖表读取；没有对应字段时清空，沿用生成源码里的默认值。
-  app.elemCfgKind = (uint8_t)constrain((int)jsonNum(body, "elemKind", 0), 0, 5);
+  app.elemCfgKind = (uint8_t)constrain((int)jsonNum(body, "elemKind", 0), 0, 6);
   String ec = jsonStr(body, "elemCfg", "");
   if (ec.length() >= (int)sizeof(app.elemCfg)) ec = ec.substring(0, sizeof(app.elemCfg) - 1);
   strncpy(app.elemCfg, ec.c_str(), sizeof(app.elemCfg) - 1);
@@ -655,6 +678,11 @@ static void handleStatus() {
   j += ",\"renderMs\":" + String(sStatRenderMs, 1);
   j += ",\"pushMs\":" + String(sStatPushMs, 1);
   j += ",\"maxGapMs\":" + String(sStatMaxGapMs, 1);
+  // 按键诊断：即使渲染/推屏较慢，中断锁存的 BOOT / IO18(KEY3) 事件也会在这里累计。
+  j += ",\"btnBootShort\":" + String(bflyLiveShortPressCount());
+  j += ",\"btnBootLong\":" + String(bflyLiveLongPressCount());
+  j += ",\"btnKey3Short\":" + String(bflyLiveKey3ShortPressCount());
+  j += ",\"btnKey3Long\":" + String(bflyLiveKey3LongPressCount());
   j += ",\"perf\":" + String(perfSerial ? "true" : "false");
   j += "}";
   server.send(200, "application/json; charset=utf-8", j);
@@ -1277,6 +1305,20 @@ static void handleFrame() {
   sendJson(200, "{\"ok\":true,\"bytes\":" + String(FRAME_BYTES) + "}");
 }
 
+/* 实时打字：浏览器端键盘元素把当前文本 POST 到这里；元素 keyboard_typing.h
+   读取 typing_live 的出生时间做逐字淡入 / 闲置淡出 / 粒子消散。不持久化。 */
+static void handleTyping() {
+  String body = readBody();
+  if (!body.length()) {
+    sendError(400, "Missing body");
+    return;
+  }
+  String text = jsonStrExact(body, "text", "");
+  typingLiveSetUtf8(text.c_str());
+  sendJson(200, "{\"ok\":true,\"count\":" + String(typingLiveCount()) +
+                    ",\"revision\":" + String(typingLiveRevision()) + "}");
+}
+
 static void handleBrightness() {
   int v = constrain(server.arg("value").toInt(), 10, 100);
   if (server.arg("value").length() == 0) {
@@ -1573,6 +1615,7 @@ void setup() {
 
   server.on("/api/frame", HTTP_POST, handleFrame);
   server.on("/api/brightness", HTTP_POST, handleBrightness);
+  server.on("/api/typing", HTTP_POST, handleTyping);
   // music-ring 首页场景：SD 曲库状态 / 本地目录音乐上传 / 重扫
   server.on("/api/music/status", HTTP_GET, handleMusicStatus);
   server.on("/api/music/reload", HTTP_POST, handleMusicReload);
@@ -1672,6 +1715,9 @@ void loop() {
 #endif
 
   uint32_t now = millis();
+  /* BOOT / IO18(KEY3) 键用中断锁存边沿，每轮 loop 都消费一次；不能只在帧节拍里
+     轮询——线条鱼等场景一帧渲染+推屏约 60ms，短按可能落在两次帧轮询之间。 */
+  bflyLiveButtonPoll(now);
   /* 中间 PWR 键：轮询 AXP2101 的 PWRON 事件（短按 → 下一个已保存配置场景）。 */
   static uint32_t pwrPollMs = 0;
   if ((uint32_t)(now - pwrPollMs) >= 15u) {

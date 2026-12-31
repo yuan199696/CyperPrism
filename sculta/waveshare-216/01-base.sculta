@@ -1,0 +1,72 @@
+# Waveshare 2.16 Tilt Dock · v4.1 compact base (74 x 52 x 49.3 mm)
+# True boolean union of all overlaps (replaces the old overlapping-primitives STL).
+units("mm")
+
+def rd(d) = d * pi / 180
+def ann(rin, rout, a0, a1, n=30) = [(rin * sin(a0 + (a1 - a0) * i / n), rin * cos(a0 + (a1 - a0) * i / n)) for i in range(n + 1)] + [(rout * sin(a1 - (a1 - a0) * i / n), rout * cos(a1 - (a1 - a0) * i / n)) for i in range(n + 1)]
+
+# v4.1: outer footprint 84x62 -> 74x52 (-26% area).  Cradle/pivot geometry is
+# untouched; only the outer margin and the front channel bridge are shortened.
+# stepped base plates, overlapping in z (5.0..5.2) so the union is truly one solid
+_base0 = union([
+  box(28, 52, 5.2, at=(-23, 0, 0), z0=0),
+  box(28, 52, 5.2, at=(23, 0, 0), z0=0),
+  box(18, 14, 5.2, at=(0, 19, 0), z0=0),
+])
+_base1 = union([
+  box(25, 48, 3.0, at=(-22.5, 0, 0), z0=5.0),
+  box(25, 48, 3.0, at=(22.5, 0, 0), z0=5.0),
+  box(20, 12, 3.0, at=(0, 18, 0), z0=5.0),
+])
+
+# cheek posts + shoulders (extend 0.5 mm into the base step)
+_posts = union([
+  box(6, 22, 32.5, at=(-29.5, 0, 0), z0=7.5),
+  box(6, 22, 32.5, at=(29.5, 0, 0), z0=7.5),
+  box(6, 34, 4.5, at=(-29.5, 0, 0), z0=7.5),
+  box(6, 34, 4.5, at=(29.5, 0, 0), z0=7.5),
+])
+
+# cable-channel bridge (overlaps both base halves by 0.5 mm in z and 1 mm in x)
+_bridge = box(20, 3, 2.5, at=(0, -21.5, 0), z0=4.5)
+
+# v6.2/v7.1 open-top snap cradles.  v9.0: trial feedback "C 形卡座太薄、易折断";
+# thicken the whole C cradle while keeping the Ø9 axle bore (r4.85):
+#   saddle outer r 11.0 -> 12.0 (6 mm wide)
+#   spring jaws radial 1.8 -> 2.8 (r4.85..7.65) and width 5 -> 6 mm
+#   throat tips 60/300 -> 66/294 deg: opening chord 8.4 -> 8.86 mm, so the
+#   Ø9 axle still snaps in (0.07 mm/side interference, was 0.30) but with
+#   much thicker arms the snap force stays manageable and retention is kept.
+# (v7.0 had replaced these with U-seats + end plates for 4 side pins; that was
+# based on a misread request and is reverted in v7.1.)
+_saddles = [
+  extrude2d(ann(4.85, 12.0, rd(95), rd(250)), 0, 6) | rot(90, 0, 90) | move(sx * 29.5 - 3, 0, 46)
+  for sx in [-1, 1]
+]
+def jaw(sx, a0, a1) = extrude2d(ann(4.85, 7.65, rd(a0), rd(a1)), 0, 6) | rot(90, 0, 90) | move(sx * 29.5 - 3, 0, 46)
+_jaws = [
+  jaw(-1, 66, 105), jaw(-1, 245, 294),
+  jaw(1, 66, 105), jaw(1, 245, 294)
+]
+# v8.7: the tilt mechanism is BACK toward the USB/rear side (-Y), while staying
+# on the viewer's RIGHT (x<0) and keeping the v8.6 Ø3.6 + lead-in holes.
+# This is the v8.3 front/back placement (ear hole y=-22, fan 248..292 deg, dial
+# 204..266 deg / hole angles 255..215 deg) with the v8.6 hole enlargement.
+# Tilt increase drops the USB side (-Y) and leans the prism top BACK (-Y).
+_dial = extrude2d(ann(10.0, 25.0, rd(204), rd(266), 90), 0, 3.0) | rot(90, 0, 90) | move(-32.5, 0, 46)
+_index_centres = [255, 241.666667, 228.333333, 215]
+
+# v8.6: the printed holes came out too small for the Ø2.8 post.  Each locking hole
+# is now Ø3.6 through (was Ø3.0; 0.40 mm/side nominal clearance) with a Ø4.2
+# lead-in cone 0.7 mm deep on BOTH faces (80° included) to self-center the post.
+def clearance_hole(x0, x1, y, z) = union([
+  cyl(1.8, x1 - x0, axis=x, at=((x0 + x1) / 2.0, y, z)),
+  cone(2.1, 1.8, 0.7) | rot(0, 90, 0) | move(x0 + 0.35, y, z),
+  cone(1.8, 2.1, 0.7) | rot(0, 90, 0) | move(x1 - 0.35, y, z),
+])
+_index_holes = [
+  clearance_hole(-32.5, -29.5, 22.0 * sin(rd(c)), 46 + 22.0 * cos(rd(c)))
+  for c in _index_centres
+]
+
+part = union([_base0, _base1, _posts, _bridge, _dial] + _saddles + _jaws) | cut(union(_index_holes))

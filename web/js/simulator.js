@@ -62,12 +62,12 @@ function makeRotation(yaw, pitch) {
 
 export function createSimulator({ isOnline, getStatus, inline = false, onRibbonGuide } = {}) {
   const overlay = inline ? null : document.getElementById('simOverlay');
-  if (!inline && !overlay) return { open() {}, close() {}, update() {}, setMask() {}, isOpen: () => false };
+  if (!inline && !overlay) return { open() {}, close() {}, update() {}, action() { return false; }, setMask() {}, isOpen: () => false };
 
   const stage = document.getElementById('simStage');
   const canvas = document.getElementById('simCanvas');
   const ctx = canvas?.getContext('2d');
-  if (!stage || !canvas || !ctx) return { open() {}, close() {}, update() {}, setMask() {}, isOpen: () => false };
+  if (!stage || !canvas || !ctx) return { open() {}, close() {}, update() {}, action() { return false; }, setMask() {}, isOpen: () => false };
 
   const source = document.createElement('canvas');
   source.width = TW;
@@ -197,6 +197,10 @@ export function createSimulator({ isOnline, getStatus, inline = false, onRibbonG
 
   function buildScene() {
     scene = createScene(source, app.type, params, app);
+    // 主页模拟器把 320×320 逻辑画面画在离屏 source 上，再投影到可见 #simCanvas。
+    // 键盘打字等需要真实输入焦点的元素据此把点击绑定到可见画布（点击后聚焦
+    // 隐藏 textarea，支持中文输入法）；没有这个映射时点模拟器画面不会聚焦。
+    try { source.__cyberprismHostCanvas = canvas; } catch { /* ignore */ }
   }
 
   function applyMask() {
@@ -833,6 +837,22 @@ export function createSimulator({ isOnline, getStatus, inline = false, onRibbonG
     document.body.classList.remove('is-locked');
   }
 
+  /** 触发当前场景的一次性互动动作（例如线条鱼 action('feed')）。 */
+  function action(name, payload) {
+    if (!scene || !name) return false;
+    try {
+      if (typeof scene.action === 'function') return scene.action(name, payload) !== false;
+      const fn = scene[name];
+      if (typeof fn === 'function') {
+        fn.call(scene, payload);
+        return true;
+      }
+    } catch (err) {
+      console.warn('[sim] 场景动作失败', name, err);
+    }
+    return false;
+  }
+
   /* -------------------------------- wiring --------------------------------- */
 
   el.close?.addEventListener('click', close);
@@ -851,6 +871,7 @@ export function createSimulator({ isOnline, getStatus, inline = false, onRibbonG
     open,
     close,
     update,
+    action,
     setMask,
     setScaleFill,
     getRibbonGuide: () => ({ ...ribbonGuide }),

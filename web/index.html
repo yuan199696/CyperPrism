@@ -22,7 +22,8 @@
   <link rel="stylesheet" href="css/tutorial.css">
   <link rel="stylesheet" href="css/diy.css">
   <link rel="stylesheet" href="css/enclosure.css">
-  <link rel="stylesheet" href="css/model-viewer.css">
+<link rel="stylesheet" href="css/model-viewer.css">
+<link rel="stylesheet" href="css/print-workflow.css">
   <link rel="stylesheet" href="css/ai.css">
 </head>
 <body>
@@ -997,6 +998,7 @@
               <div class="enc-library-actions">
                 <a class="btn btn-primary btn-sm" id="encLibraryDownload" download href="#">下载 3MF</a>
                 <button class="btn btn-secondary btn-sm" id="encLibraryAssemble" type="button" hidden>交互装配</button>
+                <button class="btn btn-secondary btn-sm" id="encLibraryWorkflow" type="button" hidden>打印工作流</button>
                 <button class="btn btn-secondary btn-sm" id="encLibraryEdit" type="button">二次编辑</button>
               </div>
               <div class="enc-spec" id="encLibrarySpec"></div>
@@ -1201,8 +1203,9 @@
       <div class="mv-body">
         <div class="mv-canvas-wrap">
           <canvas id="stlViewerCanvas" width="960" height="640" aria-label="STL 模型动态预览"></canvas>
+          <div class="mv-hover-tip" id="stlViewerTip" role="status" hidden></div>
           <div class="mv-canvas-tools">
-            <span>拖动旋转 · 滚轮缩放</span>
+            <span>拖动旋转 · 滚轮缩放 · 悬浮结构看尺寸/间距</span>
             <button class="mv-tool" id="stlViewerReset" type="button">重置视角</button>
             <button class="mv-tool is-active" id="stlViewerAuto" type="button">自动旋转</button>
           </div>
@@ -1212,7 +1215,7 @@
           <p class="mv-desc" id="stlViewerDesc">—</p>
           <div class="mv-stats" id="stlViewerStats"></div>
           <div class="mv-legend"><span><i id="stlViewerSwatch"></i><span id="stlViewerColorName">分件颜色</span></span></div>
-          <p class="mv-hint">拖动旋转模型，滚轮缩放；「自动旋转」可开关慢速展示。该预览直接读取下载的 STL 网格。</p>
+          <p class="mv-hint">拖动旋转模型，滚轮缩放；鼠标悬浮在结构上查看名称、结构尺寸与相邻距离（单件预览无相邻件，装配视图内显示相邻件最小间距）；「自动旋转」可开关慢速展示。</p>
         </aside>
       </div>
     </div>
@@ -1232,8 +1235,9 @@
       <div class="as-body">
         <div class="mv-canvas-wrap as-canvas-wrap">
           <canvas id="assemblyCanvas" width="1000" height="660" aria-label="可交互装配模型"></canvas>
+          <div class="mv-hover-tip" id="assemblyTip" role="status" hidden></div>
           <div class="mv-canvas-tools">
-            <span>拖动旋转 · 滚轮缩放</span>
+            <span>拖动旋转 · 滚轮缩放 · 悬浮结构看尺寸/间距</span>
             <button class="mv-tool" id="assemblyReset" type="button">重置视角</button>
             <button class="mv-tool" id="assemblyAuto" type="button">自动旋转</button>
           </div>
@@ -1250,8 +1254,7 @@
             <label class="as-range"><span>俯仰角度 <em id="assemblyTiltValue">25°</em></span><input id="assemblyTilt" type="range" min="15" max="55" value="25"></label>
             <div class="as-row">
               <div class="as-segment" id="assemblyPrismSize" role="group" aria-label="棱镜尺寸">
-                <button type="button" data-size="30" class="is-active">30 mm</button>
-                <button type="button" data-size="40">40 mm</button>
+<button type="button" data-size="40" class="is-active">40 mm</button>
               </div>
               <button class="mv-tool" id="assemblyPlay" type="button">自动演示</button>
             </div>
@@ -1266,7 +1269,25 @@
     </div>
   </div>
 
+  <div class="mv-overlay wf-overlay" id="workflowOverlay" hidden>
+    <div class="mv-modal mv-modal-wide wf-modal" role="dialog" aria-modal="true" aria-labelledby="workflowTitle">
+      <header class="mv-head">
+        <div>
+          <p class="eyebrow">Print Workflow · Built-in</p>
+          <h2 id="workflowTitle">3D 打印工作流</h2>
+        </div>
+        <button class="icon-btn" id="workflowClose" type="button" aria-label="关闭 3D 打印工作流">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+        </button>
+      </header>
+      <div class="wf-body" id="workflowBody">
+        <p class="wf-loading">正在读取打印工作流…</p>
+      </div>
+    </div>
+  </div>
+
   <script type="module" src="js/app.js"></script>
   <script type="module" src="js/enclosure.js"></script>
+  <script type="module" src="js/print-workflow.js"></script>
 </body>
 </html>

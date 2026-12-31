@@ -171,12 +171,12 @@ export function parseCustomSpec(spec) {
       if (a[19]) {
         try {
           const payload = JSON.parse(decodeURIComponent(a[19]));
-          const groups = ['bfly', 'fish', 'clock', 'ring', 'snow', 'tree', 'extras'];
+          const groups = ['bfly', 'fish', 'clock', 'ring', 'snow', 'tree', 'typing', 'extras'];
           for (const group of groups) {
             const extra = payload && typeof payload[group] === 'object' ? payload[group] : null;
             if (!extra) continue;
             for (const [key, value] of Object.entries(extra)) {
-              if (/^(bfly|cf|ck|mr|sn|at)[A-Za-z0-9]+$/.test(key) && ['number', 'string', 'boolean'].includes(typeof value)) {
+              if (/^(bfly|cf|ck|mr|sn|at|kb)[A-Za-z0-9]+$/.test(key) && ['number', 'string', 'boolean'].includes(typeof value)) {
                 el[key] = value;
               }
             }
@@ -251,7 +251,7 @@ export function serializeCustomSpec(elements, background) {
         }));
       }
       // 蝴蝶 / 橡皮泥鱼群 / 粒子时钟 / 音乐频谱环等内置元素的额外配置（第 20 列）。
-      const extraGroups = { bfly: {}, fish: {}, clock: {}, ring: {}, snow: {}, tree: {} };
+      const extraGroups = { bfly: {}, fish: {}, clock: {}, ring: {}, snow: {}, tree: {}, typing: {} };
       for (const [key, value] of Object.entries(el)) {
         if (!['number', 'string', 'boolean'].includes(typeof value)) continue;
         let group = '';
@@ -261,6 +261,7 @@ export function serializeCustomSpec(elements, background) {
         else if (/^mr[A-Z][A-Za-z0-9]*$/.test(key)) group = 'ring';
         else if (/^sn[A-Z][A-Za-z0-9]*$/.test(key)) group = 'snow';
         else if (/^at[A-Z][A-Za-z0-9]*$/.test(key)) group = 'tree';
+        else if (/^kb[A-Z][A-Za-z0-9]*$/.test(key)) group = 'typing';
         if (group) extraGroups[group][key] = value;
       }
       const extraPayload = {};
